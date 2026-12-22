@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 
 import { errorMessage } from '@/api/errors';
 import { config } from '@/config';
 import { useAuthStore } from '@/store/auth';
 import { Button } from './ui/Button';
-
-// Requerido por expo-auth-session: cierra la pestaña/hoja del navegador
-// abierta para el login en cuanto Google redirige de vuelta a la app.
-WebBrowser.maybeCompleteAuthSession();
 
 const { iosClientId, androidClientId, webClientId } = config.google;
 const GOOGLE_CONFIGURED = Boolean(iosClientId || androidClientId || webClientId);
@@ -27,6 +22,7 @@ interface GoogleSignInButtonProps {
  * "Continuar con Google" (Capa 4). Sin client IDs configurados (variables
  * `EXPO_PUBLIC_GOOGLE_*_CLIENT_ID`) el botón ni se muestra -- no tiene
  * sentido ofrecer un login que no puede completar el flujo OAuth real.
+ * En la web, la ventana de Google se cierra desde `lib/authPopup.ts`.
  */
 export function GoogleSignInButton({ mode = 'login', onLinked }: GoogleSignInButtonProps) {
   const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);

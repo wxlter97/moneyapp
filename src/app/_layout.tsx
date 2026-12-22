@@ -20,6 +20,7 @@ import {
   queryPersister,
   shouldPersistQuery,
 } from '@/lib/queryPersister';
+import { completeAuthPopup } from '@/lib/authPopup';
 import { applyGlobalFont } from '@/lib/globalFont';
 import { waitForWebFonts } from '@/lib/webFonts';
 import { initSentry } from '@/lib/sentry';
@@ -36,6 +37,9 @@ import { SnackbarHost } from '@/components/ui/Snackbar';
 // Antes que cualquier otra cosa, para capturar hasta errores de arranque
 // muy tempranos (no-op sin `EXPO_PUBLIC_SENTRY_DSN`, ver `lib/sentry.ts`).
 initSentry();
+
+// Si esta ventana es la de Google volviendo del login, avisa a la que la abrió.
+completeAuthPopup();
 
 // Mantiene visible el splash nativo (imagen estática de app.json) hasta que
 // lo ocultamos a mano, apenas el overlay animado de abajo ya está pintado.
