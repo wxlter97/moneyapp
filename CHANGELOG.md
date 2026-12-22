@@ -8,6 +8,12 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.13.1] - 2026-12-22
+
+### Corregido
+- Notificaciones: si no se pueden activar los avisos, ahora dice la causa (permiso bloqueado, servidor sin configurar, sin conexión o el navegador no registró el dispositivo) en vez de culpar siempre al permiso.
+- Notificaciones en la web: con el permiso bloqueado, «Abrir Ajustes» daba error al tocarlo. Ahora se explica dónde activarlo en cada dispositivo.
+
 ## [1.13.0] - 2026-10-16
 
 ### Agregado
