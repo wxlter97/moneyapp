@@ -8,6 +8,11 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.13.2] - 2026-12-22
+
+### Corregido
+- «Continuar con Google» en la web: al volver de Google, la ventana se quedaba mostrando la portada y no se iniciaba sesión. Ahora se cierra sola y termina el login.
+
 ## [1.13.1] - 2026-12-22
 
 ### Corregido
