@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
 import { useNotificationPreferences, useUpdateNotificationPreferences } from '@/api/queries';
@@ -11,7 +11,13 @@ import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { pushDevices } from '@/api/resources';
-import { disablePush, getPushStatus, revalidatePush, type PushStatus } from '@/lib/notifications';
+import {
+  disablePush,
+  explainPushFailure,
+  getPushStatus,
+  revalidatePush,
+  type PushStatus,
+} from '@/lib/notifications';
 import { haptics } from '@/lib/haptics';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
@@ -76,7 +82,7 @@ export default function NotificationsScreen() {
         // ir a Ajustes a mano.
         const settings = await Notifications.getPermissionsAsync().catch(() => null);
         if (settings && !settings.granted && !settings.canAskAgain) setNeedsSystemSettings(true);
-        setDeviceMessage('No se pudo registrar: falta el permiso de notificaciones.');
+        setDeviceMessage(await explainPushFailure());
       }
     } catch (err) {
       haptics.error();
@@ -414,7 +420,10 @@ function DeviceCard({
     hint = 'No vas a recibir avisos aquí. Los del centro de notificaciones siguen apareciendo en la app.';
   } else if (status.permission === 'denied') {
     title = 'El permiso está bloqueado';
-    hint = 'El sistema no vuelve a preguntar: activalo desde Ajustes → Notificaciones.';
+    hint =
+      Platform.OS === 'web'
+        ? 'No se vuelve a preguntar. En iPhone: Ajustes → Notificaciones → porksupuesto. En Android o computadora: los permisos del sitio en el navegador.'
+        : 'El sistema no vuelve a preguntar: activalo desde Ajustes → Notificaciones.';
   } else if (status.permission !== 'granted') {
     title = 'Los avisos están desactivados';
     hint = 'Dale permiso para poder avisarte de recurrentes, cuotas y presupuesto.';
@@ -442,7 +451,9 @@ function DeviceCard({
 
       {!unsupported ? (
         <View className="mt-3 gap-2">
-          {needsSystemSettings || status.permission === 'denied' ? (
+          {/* En la web no hay forma de abrir los ajustes del sistema
+              (`Linking.openSettings` no existe): lo explica el texto de arriba. */}
+          {Platform.OS !== 'web' && (needsSystemSettings || status.permission === 'denied') ? (
             <Button label="Abrir Ajustes" onPress={() => Linking.openSettings()} />
           ) : (
             <Button

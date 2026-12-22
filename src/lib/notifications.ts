@@ -162,6 +162,27 @@ export async function revalidatePush(): Promise<RegisteredDevice | null> {
   return device;
 }
 
+/** Por qué `revalidatePush` devolvió `null`, en palabras para el usuario: que falte
+ * el permiso es sólo una de las causas, y culpar siempre al permiso deja sin pista
+ * cuando el que falla es el servidor o el navegador. */
+export async function explainPushFailure(): Promise<string> {
+  const { permission } = await getPushStatus();
+  if (permission === 'unsupported') return 'Este dispositivo no admite avisos.';
+  if (Platform.OS === 'web') {
+    // Sin la clave, `registerWebPush` corta antes de pedir el permiso: se mira primero.
+    try {
+      if (!(await pushDevices.vapidPublicKey())) {
+        return 'El servidor no tiene configurados los avisos.';
+      }
+    } catch {
+      return 'No se pudo contactar al servidor. Revisá tu conexión y probá de nuevo.';
+    }
+  }
+  if (permission === 'denied') return 'El permiso de notificaciones está bloqueado.';
+  if (permission === 'default') return 'No se pudo registrar: falta el permiso de notificaciones.';
+  return 'El permiso está concedido, pero no se pudo registrar este dispositivo. Cerrá la app, abrila y probá de nuevo.';
+}
+
 /** Apaga los avisos en este dispositivo: da de baja la suscripción, la borra del
  * servidor y recuerda la decisión para que la app no se vuelva a registrar sola. */
 export async function disablePush(): Promise<void> {
