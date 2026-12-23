@@ -112,7 +112,7 @@ export default function CanAffordScreen() {
           </Card>
         ) : null}
 
-        {q.isError && toNumber(debounced) > 0 ? (
+        {q.isLoadingError && toNumber(debounced) > 0 ? (
           <ErrorState error={q.error} onRetry={q.refetch} />
         ) : data ? (
           <Result data={data} currency={currency} />

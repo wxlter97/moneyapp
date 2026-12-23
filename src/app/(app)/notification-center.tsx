@@ -149,7 +149,7 @@ export default function NotificationCenterScreen() {
       <ScrollView contentContainerClassName="gap-4 py-2">
         {query.isLoading ? (
           <LoadingState />
-        ) : query.isError ? (
+        ) : query.isLoadingError ? (
           <ErrorState error={query.error} onRetry={() => query.refetch()} />
         ) : notifications.length === 0 ? (
           <EmptyState title="Sin notificaciones" hint="Acá vas a ver tus avisos cuando lleguen." />
@@ -174,7 +174,7 @@ export default function NotificationCenterScreen() {
                       <Icon
                         name={KIND_ICON[n.kind] ?? 'bell'}
                         size={15}
-                        color={isUnread ? '#FFFFFF' : colors.textMuted}
+                        color={isUnread ? colors.primaryFg : colors.textMuted}
                       />
                     </View>
                     <View className="flex-1">

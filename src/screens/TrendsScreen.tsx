@@ -69,7 +69,7 @@ export default function TrendsScreen() {
 
         {loading ? (
           <LoadingState />
-        ) : cashflowQ.isError ? (
+        ) : cashflowQ.isLoadingError ? (
           <ErrorState error={cashflowQ.error} onRetry={cashflowQ.refetch} />
         ) : (
           <>

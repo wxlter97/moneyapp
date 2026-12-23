@@ -51,7 +51,7 @@ export default function LoyaltyAdjustScreen() {
       <FormScroll contentContainerClassName="gap-4 py-2">
         {summary.isLoading || (editing && movements.isLoading) ? (
           <LoadingState />
-        ) : summary.isError ? (
+        ) : summary.isLoadingError ? (
           <ErrorState error={summary.error} onRetry={summary.refetch} />
         ) : !wallet || !program || (editing && !movement) ? (
           <EmptyState title="No se encontró ese programa" />

@@ -108,7 +108,7 @@ export default function ConfirmImportScreen() {
     }
   }
 
-  if (logQ.isError || walletsQ.isError) {
+  if (logQ.isLoadingError || walletsQ.isLoadingError) {
     return (
       <ErrorState
         error={logQ.error ?? walletsQ.error}

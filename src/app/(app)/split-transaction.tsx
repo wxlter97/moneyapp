@@ -102,7 +102,7 @@ export default function SplitTransactionScreen() {
     }
   }
 
-  if (txnQ.isError || categoriesQ.isError) {
+  if (txnQ.isLoadingError || categoriesQ.isLoadingError) {
     return (
       <Screen edges={['top', 'bottom']} variant="drawer">
         <ModalHeader title="Dividir transacción" />

@@ -109,7 +109,7 @@ export default function CurrenciesScreen() {
 
         {walletsQ.isLoading || ratesQ.isLoading ? (
           <LoadingState />
-        ) : walletsQ.isError ? (
+        ) : walletsQ.isLoadingError ? (
           <ErrorState error={walletsQ.error} onRetry={walletsQ.refetch} />
         ) : foreignCurrencies.length === 0 ? (
           <Text className="text-text-muted px-1 text-xs">

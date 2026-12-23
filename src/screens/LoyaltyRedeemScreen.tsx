@@ -95,7 +95,7 @@ export default function LoyaltyRedeemScreen() {
       <FormScroll contentContainerClassName="gap-4 py-2">
         {summary.isLoading ? (
           <LoadingState />
-        ) : summary.isError ? (
+        ) : summary.isLoadingError ? (
           <ErrorState error={summary.error} onRetry={summary.refetch} />
         ) : !wallet || !program ? (
           <EmptyState title="No se encontró ese programa" />

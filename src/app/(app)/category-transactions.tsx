@@ -103,7 +103,7 @@ export default function CategoryTransactionsScreen() {
 
         {query.isLoading ? (
           <LoadingState />
-        ) : query.isError ? (
+        ) : query.isLoadingError ? (
           <ErrorState error={query.error} onRetry={query.refetch} />
         ) : items.length === 0 ? (
           <EmptyState

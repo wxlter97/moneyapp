@@ -1,3 +1,6 @@
+import * as DocumentPicker from 'expo-document-picker';
+import { File as FSFile, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import type { Category, Transaction, Wallet } from '@/api/types';
@@ -50,17 +53,7 @@ export function transactionsToCsv(
   return [header.join(','), ...rows].join('\n');
 }
 
-/** Descarga `content` como archivo (solo web). Devuelve false si no es posible.
- * `bom`: antepone el BOM de UTF-8 -- lo quiere Excel para abrir un CSV con
- * acentos, pero le sobra a un .json (algunos parsers estrictos lo rechazan). */
-export function downloadTextFile(
-  filename: string,
-  content: string,
-  mime = 'text/csv;charset=utf-8',
-  bom = true,
-): boolean {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') return false;
-  const blob = new Blob([bom ? '﻿' + content : content], { type: mime });
+function saveOnWeb(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -69,46 +62,65 @@ export function downloadTextFile(
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** En el teléfono no hay «descargas»: se abre la hoja de compartir, desde donde
+ * se guarda en Archivos, se manda por correo, etc. */
+async function shareOnNative(filename: string, content: string | Uint8Array, mime: string, UTI: string) {
+  if (!(await Sharing.isAvailableAsync())) return false;
+  const file = new FSFile(Paths.cache, filename.replace(/[/\\:]/g, '-'));
+  file.create({ overwrite: true });
+  file.write(content);
+  await Sharing.shareAsync(file.uri, { mimeType: mime, UTI, dialogTitle: filename });
+  // Son datos financieros: que no quede una copia. En Android la hoja contesta
+  // antes de que la otra app termine de leer, así que ahí lo limpia el sistema.
+  if (Platform.OS === 'ios' && file.exists) file.delete();
   return true;
 }
 
-/** Descarga un objeto como archivo `.json` legible (indentado), sin BOM. */
-export function downloadJsonFile(filename: string, data: unknown): boolean {
-  return downloadTextFile(
-    filename,
-    JSON.stringify(data, null, 2),
-    'application/json;charset=utf-8',
-    false,
-  );
-}
-
-/** Igual que `downloadTextFile`, pero para contenido binario (p. ej. el
- * .xlsx de la plantilla de importación) -- ese contenido no se puede pasar
- * por un `Blob([content])` de texto sin corromperlo. Solo web. */
-export function downloadBinaryFile(filename: string, content: ArrayBuffer, mime: string): boolean {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') return false;
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+/** Guarda un CSV: descarga en web, hoja de compartir en el teléfono. */
+export async function saveCsvFile(filename: string, content: string): Promise<boolean> {
+  // BOM de UTF-8: sin él, Excel abre mal los acentos.
+  const text = `\uFEFF${content}`;
+  if (Platform.OS !== 'web') {
+    return shareOnNative(filename, text, 'text/csv', 'public.comma-separated-values-text');
+  }
+  saveOnWeb(filename, new Blob([text], { type: 'text/csv;charset=utf-8' }));
   return true;
 }
 
-/** Abre el selector de archivos del sistema (solo web) y devuelve el
- * `File` elegido tal cual (sin parsearlo -- a diferencia de `pickJsonFile`),
- * para subirlo después por `FormData`. `null` si se canceló o no es posible
- * (nativo). */
-export function pickFile(accept: string): Promise<File | null> {
+/** Guarda un objeto como archivo `.json` legible (indentado). Sin BOM: algunos
+ * parsers estrictos lo rechazan. */
+export async function saveJsonFile(filename: string, data: unknown): Promise<boolean> {
+  const text = JSON.stringify(data, null, 2);
+  if (Platform.OS !== 'web') return shareOnNative(filename, text, 'application/json', 'public.json');
+  saveOnWeb(filename, new Blob([text], { type: 'application/json;charset=utf-8' }));
+  return true;
+}
+
+export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Guarda un `.xlsx` ya armado por el servidor. */
+export async function saveXlsxFile(filename: string, content: ArrayBuffer): Promise<boolean> {
+  if (Platform.OS !== 'web') {
+    return shareOnNative(filename, new Uint8Array(content), XLSX_MIME, 'org.openxmlformats.spreadsheetml.sheet');
+  }
+  saveOnWeb(filename, new Blob([content], { type: XLSX_MIME }));
+  return true;
+}
+
+/** Archivo elegido para subir: `File` en web; en el teléfono, dónde quedó la copia. */
+export type PickedUpload = File | { uri: string; name: string; type: string; size: number };
+
+/** Abre el selector de archivos del sistema. `null` si se canceló. */
+async function pickFile(accept: string, mime: string): Promise<PickedUpload | null> {
+  if (Platform.OS !== 'web') {
+    const result = await DocumentPicker.getDocumentAsync({ type: mime });
+    const asset = result.assets?.[0];
+    if (!asset) return null;
+    return { uri: asset.uri, name: asset.name, type: asset.mimeType ?? mime, size: asset.size ?? 0 };
+  }
   return new Promise((resolve) => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') {
-      resolve(null);
-      return;
-    }
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
@@ -117,37 +129,16 @@ export function pickFile(accept: string): Promise<File | null> {
   });
 }
 
-/**
- * Abre el selector de archivos del sistema (solo web) y devuelve el JSON
- * parseado del archivo elegido, o `null` si se canceló, no es JSON válido,
- * o no es posible (nativo). No lanza: los errores de parseo también dan `null`.
- */
-export function pickJsonFile(): Promise<unknown | null> {
-  return new Promise((resolve) => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') {
-      resolve(null);
-      return;
-    }
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'application/json,.json';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) {
-        resolve(null);
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          resolve(JSON.parse(String(reader.result)));
-        } catch {
-          resolve(null);
-        }
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsText(file);
-    };
-    input.click();
-  });
+export const pickXlsxFile = () => pickFile('.xlsx', XLSX_MIME);
+
+/** JSON del archivo elegido; `undefined` si se canceló, `null` si no es JSON válido. */
+export async function pickJsonFile(): Promise<unknown> {
+  const picked = await pickFile('application/json,.json', 'application/json');
+  if (!picked) return undefined;
+  try {
+    const text = 'uri' in picked ? await new FSFile(picked.uri).text() : await picked.text();
+    return JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch {
+    return null;
+  }
 }

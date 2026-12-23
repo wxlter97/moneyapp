@@ -428,7 +428,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
   }
 
   if (editing && existing.isLoading) return <LoadingState />;
-  if (editing && existing.isError) {
+  if (editing && existing.isLoadingError) {
     return <ErrorState error={existing.error} onRetry={existing.refetch} />;
   }
   // `!prefilled`, aparte de `isLoading`: antes la precarga corría en un efecto
@@ -1139,7 +1139,7 @@ function GoalProjectionCard({
 }) {
   const q = useGoalProjection(walletId, true);
   const data = q.data;
-  if (q.isLoading || q.isError || !data) return null;
+  if (q.isLoading || q.isLoadingError || !data) return null;
 
   if (data.months_to_goal === 0) {
     return (
@@ -1238,7 +1238,7 @@ function SavingsInterestProjectionCard({
   const today = new Date();
   const q = useSavingsInterestProjection(walletId, true, today.getFullYear(), today.getMonth() + 1);
   const data = q.data;
-  if (q.isLoading || q.isError || !data) return null;
+  if (q.isLoading || q.isLoadingError || !data) return null;
 
   return (
     <View className="gap-1 rounded-2xl bg-surface-2 px-4 py-3">

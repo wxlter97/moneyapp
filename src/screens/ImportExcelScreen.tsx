@@ -8,10 +8,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
 import { haptics } from '@/lib/haptics';
-import { downloadBinaryFile, pickFile } from '@/lib/export';
+import { pickXlsxFile, saveXlsxFile, type PickedUpload } from '@/lib/export';
 import { fonts } from '@/theme/typography';
-
-const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**
  * Cuerpo de "Importar desde Excel", en `src/screens/` (no en `src/app/`)
@@ -32,8 +30,7 @@ export default function ImportExcelScreen() {
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloadedAs, setDownloadedAs] = useState<string | null>(null);
 
-  const [picked, setPicked] = useState<File | null>(null);
-  const [pickError, setPickError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<PickedUpload | null>(null);
   const [result, setResult] = useState<TransactionImportResult | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
@@ -43,12 +40,13 @@ export default function ImportExcelScreen() {
     try {
       const bytes = await template.mutateAsync();
       const name = 'plantilla-transacciones.xlsx';
-      const ok = downloadBinaryFile(name, bytes, XLSX_MIME);
+      const ok = await saveXlsxFile(name, bytes);
       if (ok) {
-        setDownloadedAs(name);
+        // En el teléfono, la hoja de compartir ya dice qué pasó con el archivo.
+        if (Platform.OS === 'web') setDownloadedAs(name);
         haptics.success();
       } else {
-        setDownloadError('La descarga solo está disponible en la versión web.');
+        setDownloadError('No se pudo guardar el archivo en este dispositivo.');
       }
     } catch (err) {
       setDownloadError(errorMessage(err, 'No se pudo generar la plantilla.'));
@@ -56,17 +54,11 @@ export default function ImportExcelScreen() {
   }
 
   async function onPickFile() {
-    setPickError(null);
     setPicked(null);
     setResult(null);
     setImportError(null);
-    const file = await pickFile('.xlsx');
-    if (file === null) {
-      if (Platform.OS !== 'web') {
-        setPickError('Importar desde un archivo solo está disponible en la versión web.');
-      }
-      return;
-    }
+    const file = await pickXlsxFile();
+    if (!file) return;
     setPicked(file);
     haptics.tap();
   }
@@ -92,23 +84,17 @@ export default function ImportExcelScreen() {
           <Text className="text-text-muted text-sm">
             Un archivo .xlsx con las columnas listas para llenar, más las carteras y
             categorías de este presupuesto (para que sepas qué nombres escribir). Trae 3
-            filas de ejemplo -- bórralas antes de importar.
+            filas de ejemplo: borralas antes de importar.
           </Text>
 
-          {Platform.OS !== 'web' ? (
-            <Text className="text-warning mt-3 text-sm">
-              La descarga de archivos solo está disponible en la versión web.
-            </Text>
-          ) : (
-            <View className="mt-3">
+          <View className="mt-3">
               <Button
-                label="Descargar plantilla (.xlsx)"
+                label={Platform.OS === 'web' ? 'Descargar plantilla (.xlsx)' : 'Guardar o compartir plantilla'}
                 variant="ghost"
                 loading={template.isPending}
                 onPress={onDownloadTemplate}
               />
             </View>
-          )}
 
           {downloadedAs ? (
             <Text className="text-income mt-2 text-sm">Descargado: {downloadedAs}</Text>
@@ -119,14 +105,9 @@ export default function ImportExcelScreen() {
         <Card title="2. Importar la plantilla llena">
           {disabledMessage ? (
             <Text className="text-warning text-sm">{disabledMessage}</Text>
-          ) : Platform.OS !== 'web' ? (
-            <Text className="text-warning text-sm">
-              Importar desde un archivo solo está disponible en la versión web.
-            </Text>
           ) : (
             <View className="gap-3">
               <Button label="Elegir archivo…" variant="ghost" onPress={onPickFile} />
-              {pickError ? <Text className="text-expense text-sm">{pickError}</Text> : null}
 
               {picked ? (
                 <View className="gap-1 rounded-xl bg-surface-2 p-3">

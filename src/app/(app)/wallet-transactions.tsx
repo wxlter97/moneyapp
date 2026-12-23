@@ -174,7 +174,7 @@ export default function WalletTransactionsScreen() {
             <TransactionListSkeleton />
             <TransactionListSkeleton rows={2} />
           </>
-        ) : query.isError ? (
+        ) : query.isLoadingError ? (
           <ErrorState error={query.error} onRetry={query.refetch} />
         ) : items.length === 0 ? (
           <EmptyState

@@ -8,7 +8,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { WalletRow, walletRowLabel } from '@/components/WalletRow';
 import { Card } from '@/components/ui/Card';
 import { DragList } from '@/components/ui/DragList';
-import { IconButton } from '@/components/ui/IconButton';
+import { Icon } from '@/components/ui/Icon';
 import { usePullRefresh } from '@/components/ui/PullRefresh';
 import { Segmented } from '@/components/ui/Segmented';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
@@ -89,15 +89,16 @@ export default function WalletsScreen() {
               </Pressable>
             ) : null}
             {!reordering ? (
-              <IconButton
-                icon="plus"
-                size={32}
-                iconSize={16}
-                color={colors.primaryFg}
+              // Con texto: el «+» amarillo de abajo agrega movimientos, no carteras.
+              <Pressable
                 onPress={() => router.push('/wallet/new')}
+                className="flex-row items-center gap-1 rounded-full bg-surface-2 px-3 py-1.5 active:opacity-70"
+                accessibilityRole="button"
                 accessibilityLabel="Nueva cartera"
-                className="rounded-full bg-primary active:opacity-80"
-              />
+              >
+                <Icon name="plus" size={14} color={colors.primary} />
+                <Text className="text-primary text-sm font-semibold">Nueva</Text>
+              </Pressable>
             ) : null}
           </View>
         }
@@ -110,7 +111,7 @@ export default function WalletsScreen() {
       >
         {loading ? (
           <LoadingState />
-        ) : wallets.isError || (canSeeNetWorth !== false && (netWorth.isError || !netWorth.data)) ? (
+        ) : wallets.isLoadingError || (canSeeNetWorth !== false && (netWorth.isLoadingError || !netWorth.data)) ? (
           <ErrorState
             error={netWorth.error ?? wallets.error}
             onRetry={() => {
@@ -142,7 +143,7 @@ export default function WalletsScreen() {
                 onChange={setNetFilter}
                 options={[
                   { value: 'all', label: 'Todas' },
-                  { value: 'net', label: 'Cuentan al neto' },
+                  { value: 'net', label: 'En el neto' },
                   { value: 'excluded', label: 'Fuera del neto' },
                 ]}
               />

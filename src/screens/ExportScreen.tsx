@@ -6,8 +6,10 @@ import { useCategoryMap, useWalletMap } from '@/api/queries/lookups';
 import { Button } from '@/components/ui/Button';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
 import { ErrorState, LoadingState } from '@/components/ui/states';
-import { downloadTextFile, transactionsToCsv } from '@/lib/export';
+import { saveCsvFile, transactionsToCsv } from '@/lib/export';
 import { todayISO } from '@/lib/date';
+
+const SAVE_VERB = Platform.OS === 'web' ? 'Descargar' : 'Guardar o compartir';
 
 /**
  * Cuerpo de "Exportar datos", en `src/screens/` (no en `src/app/`) para que
@@ -22,11 +24,16 @@ export default function ExportScreen() {
 
   const items = txQuery.data ?? [];
 
-  function onDownload() {
+  async function onDownload() {
     const csv = transactionsToCsv(items, categories, wallets);
     const name = `budget-transacciones-${todayISO()}.csv`;
-    const ok = downloadTextFile(name, csv);
-    setDone(ok ? name : 'error');
+    try {
+      const ok = await saveCsvFile(name, csv);
+      // En el teléfono, la hoja de compartir ya dice qué pasó con el archivo.
+      setDone(!ok ? 'error' : Platform.OS === 'web' ? name : null);
+    } catch {
+      setDone('error');
+    }
   }
 
   return (
@@ -34,32 +41,26 @@ export default function ExportScreen() {
       <ScrollView contentContainerClassName="gap-4 py-3">
         {txQuery.isLoading ? (
           <LoadingState />
-        ) : txQuery.isError ? (
+        ) : txQuery.isLoadingError ? (
           <ErrorState error={txQuery.error} onRetry={txQuery.refetch} />
         ) : (
           <>
             <Text className="text-text-muted text-sm">
-              Descargá todas tus transacciones ({items.length}) en un archivo CSV, con
+              Llevate todas tus transacciones ({items.length}) en un archivo CSV, con
               fecha, tipo, categoría, cartera, monto y nota.
             </Text>
 
-            {Platform.OS !== 'web' ? (
-              <Text className="text-warning text-sm">
-                La descarga de archivos solo está disponible en la versión web.
-              </Text>
-            ) : (
-              <Button
-                label={`Descargar CSV (${items.length})`}
+            <Button
+                label={`${SAVE_VERB} CSV (${items.length})`}
                 disabled={items.length === 0}
                 onPress={onDownload}
               />
-            )}
 
             {done && done !== 'error' ? (
               <Text className="text-income text-sm">Descargado: {done}</Text>
             ) : null}
             {done === 'error' ? (
-              <Text className="text-expense text-sm">No se pudo generar la descarga.</Text>
+              <Text className="text-expense text-sm">No se pudo generar el archivo.</Text>
             ) : null}
           </>
         )}

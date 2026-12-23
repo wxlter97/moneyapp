@@ -104,7 +104,7 @@ export default function ChatScreen() {
               >
                 <Text
                   className="text-sm"
-                  style={{ color: message.role === 'user' ? '#FFFFFF' : colors.text }}
+                  style={{ color: message.role === 'user' ? colors.primaryFg : colors.text }}
                 >
                   {message.text}
                 </Text>

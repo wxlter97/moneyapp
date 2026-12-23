@@ -27,7 +27,14 @@ import { asyncKVStorage, QUERY_CACHE_KEY } from '@/store/kvStorage';
 export const QUERY_CACHE_BUDGET = 2_000_000;
 
 interface DehydratedQuery {
-  state: { data?: unknown };
+  state: { data?: unknown; status?: string; error?: unknown };
+}
+
+/** Al restaurar, unos datos cuya última actualización falló son datos buenos (y
+ * viejos: `dataUpdatedAt` no cambia, así que se vuelven a pedir). */
+function withoutError(query: DehydratedQuery): DehydratedQuery {
+  if (query.state.status !== 'error' || query.state.data === undefined) return query;
+  return { ...query, state: { ...query.state, status: 'success', error: null } };
 }
 
 /** Deja de un `useInfiniteQuery` sólo la primera página: al restaurar, la lista
@@ -54,7 +61,9 @@ export function trimPersistedClient(
   client: PersistedClient,
   budget: number = QUERY_CACHE_BUDGET,
 ): PersistedClient {
-  const queries = (client.clientState.queries as unknown as DehydratedQuery[]).map(firstPageOnly);
+  const queries = (client.clientState.queries as unknown as DehydratedQuery[]).map((q) =>
+    withoutError(firstPageOnly(q)),
+  );
   const sizes = queries.map((q) => JSON.stringify(q).length);
   let total = sizes.reduce((a, b) => a + b, 0);
   const keep = queries.map(() => true);
@@ -82,8 +91,9 @@ export const queryPersister = createAsyncStoragePersister({
   serialize: (client) => JSON.stringify(trimPersistedClient(client)),
 });
 
-/** 24h: mismo horizonte que `gcTime` en `queryClient.ts`. */
-export const QUERY_PERSIST_MAX_AGE = 24 * 60 * 60 * 1000;
+/** Cuánto sirve la copia guardada, p. ej. sin internet. También es el `gcTime` de
+ * `queryClient.ts`. (Más de 24 días desborda el `setTimeout` que usa.) */
+export const QUERY_PERSIST_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Prefijo de las queries de IA (`['ai', 'status']`, ver `qk.aiStatus`): **no se
@@ -97,7 +107,10 @@ export const QUERY_PERSIST_MAX_AGE = 24 * 60 * 60 * 1000;
 export const AI_QUERY_PREFIX = 'ai';
 
 export function shouldPersistQuery(query: Query): boolean {
-  if (query.state.status !== 'success') return false;
+  // No alcanza con mirar `success`: sin internet, cada actualización que falla deja
+  // la consulta en `error` con sus datos intactos, y descartarla borraba la copia
+  // guardada (al segundo arranque sin señal ya no quedaba nada que mostrar).
+  if (query.state.data === undefined) return false;
   const key = query.queryKey;
   if (!Array.isArray(key)) return true;
   if (key.includes('receipt')) return false;

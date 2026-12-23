@@ -89,7 +89,7 @@ export default function StatementDetailScreen() {
       <FormScroll contentContainerClassName="gap-4 py-2" refreshControl={refresh}>
         {cyclesQ.isLoading ? (
           <LoadingState />
-        ) : cyclesQ.isError ? (
+        ) : cyclesQ.isLoadingError ? (
           <ErrorState error={cyclesQ.error} onRetry={cyclesQ.refetch} />
         ) : !cycle ? null : (
           <>
@@ -217,8 +217,10 @@ function PayButton({
       style={primary ? { backgroundColor: colors.primary } : undefined}
     >
       <Text
-        className={primary ? 'text-sm' : 'text-text text-sm'}
-        style={{ fontFamily: fonts.semibold, color: primary ? colors.primaryFg : undefined }}
+        // El color va por clase: un `color: undefined` en `style` la pisa en nativo
+        // (salía negro sobre negro).
+        className={`text-sm ${primary ? 'text-primary-fg' : 'text-text'}`}
+        style={{ fontFamily: fonts.semibold }}
       >
         {label}
       </Text>

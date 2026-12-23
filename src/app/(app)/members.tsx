@@ -184,7 +184,7 @@ export default function MembersScreen() {
       >
         {membershipsQ.isLoading ? (
           <LoadingState />
-        ) : membershipsQ.isError ? (
+        ) : membershipsQ.isLoadingError ? (
           <ErrorState error={membershipsQ.error} onRetry={membershipsQ.refetch} />
         ) : members.length === 0 ? (
           <EmptyState title="Sin miembros" hint="Algo salió mal: todo workspace tiene al menos su dueño." />

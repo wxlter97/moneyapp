@@ -4,6 +4,9 @@
  *
  * Todas las llamadas (salvo las marcadas) van con `X-Workspace-ID` automático.
  */
+import { Platform } from 'react-native';
+
+import type { PickedUpload } from '@/lib/export';
 import { api } from './client';
 import type {
   StatementCycles,
@@ -116,6 +119,15 @@ async function fetchAll<T>(path: string, params: object = {}): Promise<T[]> {
 
 // --- workspaces (sin X-Workspace-ID) ---------------------------------------
 export type ResetScope = 'movimientos' | 'todo';
+
+/** Adjunta un archivo elegido. En nativo el FormData de RN lo manda desde su `uri`
+ * sin cargarlo en memoria; el navegador necesita el `Blob`. */
+async function appendFile(form: FormData, file: File | { uri: string; name: string; type: string }) {
+  if (!('uri' in file)) form.append('file', file, file.name);
+  else if (Platform.OS !== 'web') {
+    form.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  } else form.append('file', await fetch(file.uri).then((r) => r.blob()), file.name);
+}
 
 export const workspaces = {
   list: () => fetchAll<Workspace>('/workspaces/'),
@@ -622,17 +634,10 @@ export const transactions = {
 
   remove: (id: string) => api.delete(`/transactions/${id}/`).then(() => undefined),
 
-  /**
-   * Sube (o reemplaza) la foto del recibo. `uri` es la que devuelve el
-   * picker/cámara — se re-lee con `fetch` para obtener un Blob real: es lo
-   * único que funciona igual en RN (uri `file://`) y en web (uri `blob:`
-   * o `data:`), a diferencia del objeto `{uri,name,type}` que sólo entiende
-   * el FormData de RN nativo.
-   */
+  /** Sube (o reemplaza) la foto del recibo. */
   uploadReceipt: async (id: string, file: { uri: string; name: string; type: string }) => {
-    const blob = await fetch(file.uri).then((r) => r.blob());
     const form = new FormData();
-    form.append('file', blob, file.name);
+    await appendFile(form, file);
     return api
       .post<Transaction>(`/transactions/${id}/receipt/`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -703,9 +708,9 @@ export const transactions = {
   /** Sube la plantilla ya llena: crea todo lo que se pueda y reporta el
    * resto fila por fila (ver `TransactionImportResult`) -- una fila con
    * error no frena a las demás. */
-  importXlsx: (file: File) => {
+  importXlsx: async (file: PickedUpload) => {
     const form = new FormData();
-    form.append('file', file, file.name);
+    await appendFile(form, file);
     return api
       .post<TransactionImportResult>('/transactions/import/', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -826,9 +831,8 @@ export const ai = {
    * duplicados de esa cartera.
    */
   scanReceipt: async (file: { uri: string; name: string; type: string }, wallet?: string | null) => {
-    const blob = await fetch(file.uri).then((r) => r.blob());
     const form = new FormData();
-    form.append('file', blob, file.name);
+    await appendFile(form, file);
     if (wallet) form.append('wallet', wallet);
     return api
       .post<ReceiptCandidate>('/ai/receipt/', form, {
@@ -840,9 +844,8 @@ export const ai = {
   /** Lee un estado de cuenta (PDF o foto). Devuelve candidata, no crea nada.
    * Con `wallet`, cada movimiento trae sus posibles duplicados en esa cartera. */
   scanStatement: async (file: { uri: string; name: string; type: string }, wallet?: string | null) => {
-    const blob = await fetch(file.uri).then((r) => r.blob());
     const form = new FormData();
-    form.append('file', blob, file.name);
+    await appendFile(form, file);
     if (wallet) form.append('wallet', wallet);
     return api
       .post<StatementCandidate>('/ai/statement/', form, {
@@ -864,9 +867,8 @@ export const ai = {
    * la cuota de `parse` con el texto libre: no es una operación aparte, es la
    * misma entrada por otro canal. */
   parseVoice: async (file: { uri: string; name: string; type: string }, wallet?: string | null) => {
-    const blob = await fetch(file.uri).then((r) => r.blob());
     const form = new FormData();
-    form.append('file', blob, file.name);
+    await appendFile(form, file);
     if (wallet) form.append('wallet', wallet);
     return api
       .post<ParseCandidate>('/ai/voice/', form, {

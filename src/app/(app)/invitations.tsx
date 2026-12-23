@@ -92,7 +92,7 @@ export default function InvitationsScreen() {
 
         {invitationsQ.isLoading ? (
           <LoadingState />
-        ) : invitationsQ.isError ? (
+        ) : invitationsQ.isLoadingError ? (
           <ErrorState error={invitationsQ.error} onRetry={invitationsQ.refetch} />
         ) : invitations.length === 0 ? (
           <EmptyState title="Sin invitaciones pendientes" hint="Cuando te inviten a un presupuesto, aparece acá." />

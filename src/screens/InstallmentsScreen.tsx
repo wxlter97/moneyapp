@@ -67,7 +67,7 @@ export default function InstallmentsScreen() {
       >
         {q.isLoading ? (
           <LoadingState />
-        ) : q.isError ? (
+        ) : q.isLoadingError ? (
           <ErrorState error={q.error} onRetry={q.refetch} />
         ) : items.length === 0 ? (
           <EmptyState

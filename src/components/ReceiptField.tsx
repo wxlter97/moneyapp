@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import * as Sharing from 'expo-sharing';
 import { ActivityIndicator, Image, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useReceiptImage, useRemoveReceipt, useUploadReceipt } from '@/api/queries';
@@ -76,16 +77,20 @@ export function ReceiptField({
   async function onOpenPdf() {
     if (!previewUri) return;
     haptics.tap();
-    if (Platform.OS === 'web' || !previewUri.startsWith('data:')) {
+    if (Platform.OS === 'web') {
       Linking.openURL(previewUri).catch(() => haptics.error());
       return;
     }
     const base64 = existingReceipt.data?.base64;
-    if (!base64) return;
+    if (previewUri.startsWith('data:') && !base64) return;
     setOpeningPdf(true);
     try {
-      const fileUri = writePdfToTempFile(base64, `recibo-${transactionId ?? Date.now()}.pdf`);
-      await Linking.openURL(fileUri);
+      // El recién elegido ya es un archivo; el que viene del servidor hay que escribirlo.
+      const fileUri = previewUri.startsWith('data:')
+        ? writePdfToTempFile(base64!, `recibo-${transactionId ?? Date.now()}.pdf`)
+        : previewUri;
+      // iOS no abre un `file://` con `Linking`: la hoja de compartir sí lo muestra.
+      await Sharing.shareAsync(fileUri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
     } catch {
       haptics.error();
     } finally {

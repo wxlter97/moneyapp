@@ -69,7 +69,7 @@ export default function InvitePreviewScreen() {
 
             {previewQ.isLoading ? (
               <LoadingState />
-            ) : previewQ.isError ? (
+            ) : previewQ.isLoadingError ? (
               <View className="items-center gap-2">
                 <Text className="text-text text-center text-base" style={{ fontFamily: fonts.semibold }}>
                   Este enlace ya no es válido

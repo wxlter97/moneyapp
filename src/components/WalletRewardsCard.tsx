@@ -21,7 +21,7 @@ export function WalletRewardsCard({ wallet }: { wallet: Wallet }) {
   const enabled = !!wallet.card_product && hasLoyalty === true;
   const summary = useLoyaltySummary(undefined, enabled);
 
-  if (!enabled || summary.isLoading || summary.isError) return null;
+  if (!enabled || summary.isLoading || summary.isLoadingError) return null;
 
   const balance = summary.data?.wallets.find((w) => w.wallet === wallet.id);
   if (!balance) return null;

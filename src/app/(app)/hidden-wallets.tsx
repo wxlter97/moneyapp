@@ -58,7 +58,7 @@ export default function HiddenWalletsScreen() {
       <ScrollView contentContainerClassName="gap-3 py-2" refreshControl={refresh}>
         {q.isLoading ? (
           <LoadingState />
-        ) : q.isError ? (
+        ) : q.isLoadingError ? (
           <ErrorState error={q.error} onRetry={q.refetch} />
         ) : items.length === 0 ? (
           <EmptyState

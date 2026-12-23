@@ -135,7 +135,7 @@ export default function ShortcutsScreen() {
 
         {tokensQ.isLoading ? (
           <LoadingState />
-        ) : tokensQ.isError ? (
+        ) : tokensQ.isLoadingError ? (
           <ErrorState error={tokensQ.error} onRetry={tokensQ.refetch} />
         ) : tokens.length > 0 ? (
           <Card title="Tus tokens">

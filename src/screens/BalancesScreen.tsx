@@ -151,7 +151,7 @@ export default function BalancesScreen() {
         <Card title="Saldos">
           {balancesQ.isLoading ? (
             <LoadingState />
-          ) : balancesQ.isError ? (
+          ) : balancesQ.isLoadingError ? (
             <ErrorState error={balancesQ.error} onRetry={balancesQ.refetch} />
           ) : balances.length === 0 ? (
             <Text className="text-text-muted py-2 text-sm">

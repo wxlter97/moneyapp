@@ -21,6 +21,7 @@ import axios, {
 } from 'axios';
 
 import { config } from '@/config';
+import { setOnline } from '@/store/connection';
 import { getActiveWorkspaceId } from '@/store/workspace';
 import { tokenStorage, type TokenPair } from './tokenStorage';
 
@@ -149,8 +150,13 @@ interface RetriableConfig extends InternalAxiosRequestConfig {
 }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    setOnline(true);
+    return res;
+  },
   async (error: AxiosError) => {
+    if (error.response) setOnline(true);
+    else if (error.code !== AxiosError.ERR_CANCELED) setOnline(false);
     const original = error.config as RetriableConfig | undefined;
     const status = error.response?.status;
 

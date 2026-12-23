@@ -80,7 +80,7 @@ export default function MerchantRulesScreen() {
 
         {q.isLoading ? (
           <LoadingState />
-        ) : q.isError ? (
+        ) : q.isLoadingError ? (
           <ErrorState error={q.error} onRetry={q.refetch} />
         ) : rules.length === 0 ? (
           editing ? null : (

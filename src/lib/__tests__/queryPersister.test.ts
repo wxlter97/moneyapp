@@ -3,8 +3,8 @@ import type { Query } from '@tanstack/react-query';
 import { AI_QUERY_PREFIX, shouldPersistQuery, trimPersistedClient } from '../queryPersister';
 
 /** Un `Query` mínimo: `shouldPersistQuery` sólo mira el estado y la key. */
-function query(queryKey: unknown, status: 'success' | 'pending' | 'error' = 'success'): Query {
-  return { queryKey, state: { status } } as unknown as Query;
+function query(queryKey: unknown, status: 'success' | 'pending' | 'error' = 'success', data: unknown = status === 'success' ? [] : undefined): Query {
+  return { queryKey, state: { status, data } } as unknown as Query;
 }
 
 describe('shouldPersistQuery', () => {
@@ -15,6 +15,10 @@ describe('shouldPersistQuery', () => {
   it('no persiste lo que no terminó bien', () => {
     expect(shouldPersistQuery(query(['ws', 'abc', 'wallets'], 'pending'))).toBe(false);
     expect(shouldPersistQuery(query(['ws', 'abc', 'wallets'], 'error'))).toBe(false);
+  });
+
+  it('sigue guardando los datos cuya última actualización falló: si no, sin internet se perdían al segundo arranque', () => {
+    expect(shouldPersistQuery(query(['workspaces'], 'error', [{ id: 'w1' }]))).toBe(true);
   });
 
   it('no persiste los recibos (data URIs de varios MB)', () => {
@@ -46,6 +50,12 @@ describe('trimPersistedClient', () => {
   it('deja intacto lo que cabe en el tope', () => {
     const c = client([q('a', [1, 2, 3]), q('b', { x: 1 })]);
     expect(trimPersistedClient(c, 10_000)).toEqual(c);
+  });
+
+  it('unos datos cuya actualización falló se restauran como buenos', () => {
+    const failed = { queryKey: ['a'], queryHash: 'a', state: { data: [1], status: 'error', error: {}, dataUpdatedAt: 5 } };
+    const out = trimPersistedClient(client([failed]), 10_000).clientState.queries[0] as unknown as typeof failed;
+    expect(out.state).toEqual({ data: [1], status: 'success', error: null, dataUpdatedAt: 5 });
   });
 
   it('una lista paginada queda sólo con su primera página', () => {

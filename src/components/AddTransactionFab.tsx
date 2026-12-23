@@ -9,9 +9,14 @@ import { haptics } from '@/lib/haptics';
 import { useColors } from '@/theme';
 import { lighten } from '@/theme/accents';
 
-/** Botón flotante "+" para abrir el alta de transacción. */
-export function AddTransactionFab() {
+/**
+ * Botón redondo "+" para abrir el alta de transacción. En el teléfono vive al
+ * lado de la barra de pestañas (flotando sobre la lista tapaba los montos); en
+ * escritorio, `floating` lo deja en la esquina, donde no hay contenido.
+ */
+export function AddTransactionFab({ floating = false }: { floating?: boolean }) {
   const colors = useColors();
+  const size = floating ? 58 : 56;
   const enter = useSharedValue(0);
   const press = useSharedValue(1);
 
@@ -26,18 +31,16 @@ export function AddTransactionFab() {
   return (
     <Animated.View
       style={[
+        floating ? { position: 'absolute', right: 24, bottom: 112 } : null,
         {
-          position: 'absolute',
-          right: 24,
-          bottom: 112,
           // El radio también va acá: en la web, el `box-shadow` que generan
           // `shadowColor`/`shadowOffset`/etc. sigue el borde de ESTE nodo (el
           // que tiene el shadow), no el del hijo — sin esto se ve un halo
           // cuadrado (blanco en claro, negro en oscuro) detrás del círculo.
-          borderRadius: 29,
-          shadowColor: colors.primary,
+          borderRadius: size / 2,
+          shadowColor: floating ? colors.primary : '#000',
           shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.4,
+          shadowOpacity: floating ? 0.4 : 0.22,
           shadowRadius: 16,
           elevation: 8,
         },
@@ -68,9 +71,9 @@ export function AddTransactionFab() {
           // cuadradas del fondo de la pantalla asomando (blancas en claro,
           // negras en oscuro).
           style={{
-            height: 58,
-            width: 58,
-            borderRadius: 29,
+            height: size,
+            width: size,
+            borderRadius: size / 2,
             overflow: 'hidden',
             alignItems: 'center',
             justifyContent: 'center',

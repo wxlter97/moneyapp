@@ -11,7 +11,7 @@ import { dismissModal } from '@/components/ui/ModalHeader';
 import { Card } from '@/components/ui/Card';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
 import { haptics } from '@/lib/haptics';
-import { downloadJsonFile, pickJsonFile } from '@/lib/export';
+import { saveJsonFile, pickJsonFile } from '@/lib/export';
 import { formatDateTime, todayISO } from '@/lib/date';
 import { fonts } from '@/theme/typography';
 import { useWorkspaceStore } from '@/store/workspace';
@@ -70,12 +70,13 @@ export default function BackupScreen() {
     try {
       const backup = await download.mutateAsync(activeId);
       const name = `budget-respaldo-${target || 'presupuesto'}-${todayISO()}.json`;
-      const ok = downloadJsonFile(name, backup);
+      const ok = await saveJsonFile(name, backup);
       if (ok) {
-        setDownloadedAs(name);
+        // En el teléfono, la hoja de compartir ya dice qué pasó con el archivo.
+        if (Platform.OS === 'web') setDownloadedAs(name);
         haptics.success();
       } else {
-        setDownloadError('La descarga solo está disponible en la versión web.');
+        setDownloadError('No se pudo guardar el archivo en este dispositivo.');
       }
     } catch (err) {
       setDownloadError(errorMessage(err, 'No se pudo generar el respaldo.'));
@@ -88,12 +89,7 @@ export default function BackupScreen() {
     setTyped('');
     setRestored(false);
     const data = await pickJsonFile();
-    if (data === null) {
-      if (Platform.OS !== 'web') {
-        setPickError('Restaurar desde un archivo solo está disponible en la versión web.');
-      }
-      return;
-    }
+    if (data === undefined) return;
     if (!isBackup(data)) {
       setPickError('Ese archivo no es un respaldo válido de porksupuesto.');
       return;
@@ -119,22 +115,16 @@ export default function BackupScreen() {
   return (
     <ProFeatureGate feature="backup">
       <FormScroll contentContainerClassName="gap-4 py-3">
-        <Card title="Descargar respaldo completo">
+        <Card title="Respaldo completo">
           <Text className="text-text-muted text-sm">
             Un archivo JSON con todo lo de este presupuesto: carteras, categorías, etiquetas,
             presupuestos por categoría, recurrentes, compras a plazo y transacciones (no incluye
             las fotos de recibo). Guardalo en un lugar seguro para poder restaurarlo después.
           </Text>
 
-          {Platform.OS !== 'web' ? (
-            <Text className="text-warning mt-3 text-sm">
-              La descarga de archivos solo está disponible en la versión web.
-            </Text>
-          ) : (
-            <View className="mt-3">
-              <Button label="Descargar respaldo (.json)" loading={download.isPending} onPress={onDownload} />
+          <View className="mt-3">
+              <Button label={Platform.OS === 'web' ? 'Descargar respaldo (.json)' : 'Guardar o compartir respaldo'} loading={download.isPending} onPress={onDownload} />
             </View>
-          )}
 
           {downloadedAs ? (
             <Text className="text-income mt-2 text-sm">Descargado: {downloadedAs}</Text>
@@ -153,11 +143,7 @@ export default function BackupScreen() {
             </Text>
           </View>
 
-          {Platform.OS !== 'web' ? (
-            <Text className="text-warning mt-3 text-sm">
-              Restaurar desde un archivo solo está disponible en la versión web.
-            </Text>
-          ) : restored ? (
+          {restored ? (
             <Text className="text-income mt-3 text-sm">
               Presupuesto restaurado. Ya podés cerrar esta pantalla.
             </Text>

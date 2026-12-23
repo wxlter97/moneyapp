@@ -8,6 +8,26 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.19.0] - 2026-12-23
+
+### Agregado
+- La app abre sin internet: muestra lo último guardado (hasta 7 días) y avisa «Sin conexión». Para registrar movimientos hace falta conexión.
+- App nativa: exportar CSV, guardar y restaurar respaldos, e importar desde Excel.
+
+### Cambiado
+- El botón «+» está al lado de la barra de abajo en todas las pestañas, y ya no tapa los montos.
+- «Cerrar sesión» pasó a Herramientas y a Perfil. Al salir se borran los datos guardados en el dispositivo.
+- Presupuesto: las metas de ahorro se separan en «Por categoría» y «Por cartera».
+- App nativa: la letra y los espacios tienen el mismo tamaño que en la web.
+- Recurrentes muestra primero la fecha del próximo cobro, que antes se cortaba.
+
+### Corregido
+- App nativa: en el modo oscuro no se leía «Pagar todo» ni «Registrar este pago» en el estado de cuenta.
+- Texto e íconos blancos sobre el color de acento, que no se leían en amarillo.
+- Si fallaba una actualización, la pantalla cambiaba los datos por un error.
+- App nativa: los recibos en PDF no se abrían.
+- El logo de inicio tenía un cuadro más oscuro alrededor.
+
 ## [1.18.0] - 2026-12-23
 
 ### Agregado

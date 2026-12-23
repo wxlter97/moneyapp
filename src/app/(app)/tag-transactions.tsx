@@ -65,7 +65,7 @@ export default function TagTransactionsScreen() {
 
         {query.isLoading ? (
           <LoadingState />
-        ) : query.isError ? (
+        ) : query.isLoadingError ? (
           <ErrorState error={query.error} onRetry={query.refetch} />
         ) : items.length === 0 ? (
           <EmptyState title="Sin movimientos" hint="Todavía no hay transacciones con esta etiqueta." />
