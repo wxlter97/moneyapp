@@ -8,6 +8,18 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.16.0] - 2026-12-22
+
+Requiere el backend 1.15.0.
+
+### Agregado
+- Inicio: «Cómo cierras el mes». Dice con cuánto terminas a este ritmo y cuánto puedes gastar al día. Al tocarla se ve el cálculo: lo que tienes hoy, lo que falta por entrar y por pagar, el ahorro y tu gasto diario.
+- Metas de ahorro: Presupuesto muestra cuánto apartar este mes para cada cartera con meta, con un botón «Apartar» que deja lista la transferencia.
+- Al elegir la fecha de una meta se ve al momento cuánto hay que apartar al mes.
+
+### Corregido
+- La fecha objetivo de una meta mostraba 31 de diciembre de 2026 aunque no hubiera ninguna guardada.
+
 ## [1.15.0] - 2026-12-22
 
 Requiere el backend 1.14.0.

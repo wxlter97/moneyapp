@@ -1535,6 +1535,24 @@ export function useCanAfford(amount: string, category?: string) {
   });
 }
 
+export function useMonthForecast() {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportForecast(),
+    queryFn: res.reports.forecast,
+    enabled: !!ws,
+  });
+}
+
+export function useSavingsPlan() {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportSavingsPlan(),
+    queryFn: res.reports.savingsPlan,
+    enabled: !!ws,
+  });
+}
+
 export function useGoalContributions(id: string | undefined, enabled: boolean) {
   const ws = useActiveWs();
   return useQuery({

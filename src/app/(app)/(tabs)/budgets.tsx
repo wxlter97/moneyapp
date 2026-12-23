@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
-import { useBudgetReport } from '@/api/queries';
+import { useBudgetReport, useSavingsPlan } from '@/api/queries';
 import type { BudgetGroup, ISODate } from '@/api/types';
 import { BudgetProgressRow } from '@/components/BudgetProgressRow';
 import { PeriodSwitcher } from '@/components/PeriodSwitcher';
@@ -16,6 +16,7 @@ import { Icon } from '@/components/ui/Icon';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { remainingTone } from '@/lib/budgetState';
 import { todayISO } from '@/lib/date';
+import { plansToShow } from '@/lib/goalPlan';
 import { periodStart } from '@/lib/periods';
 import { toNumber } from '@/lib/money';
 import { useDesktopContentWidth } from '@/lib/responsive';
@@ -54,6 +55,10 @@ export default function BudgetScreen() {
   // El ahorro va en su propia tarjeta: ahí el monto es una meta, no un límite.
   const spendingGroups = (budget.data?.groups ?? []).filter((g) => !g.is_savings);
   const savingsRows = (budget.data?.rows ?? []).filter((r) => r.is_savings);
+  // El plan de las metas es del mes en curso: en otro período no aplica.
+  const plansQ = useSavingsPlan();
+  const isCurrent = start === periodStart(todayISO(), budgetPeriod, weekStart);
+  const plans = isCurrent ? plansToShow(plansQ.data) : [];
   const totals = budget.data?.totals;
   const budgeted = toNumber(totals?.budgeted);
   const spent = toNumber(totals?.spent);
@@ -62,7 +67,10 @@ export default function BudgetScreen() {
 
   const openEditor = () => router.push(`/budget-edit?period_start=${start}`);
 
-  const refresh = usePullRefresh(budget.isFetching && !budget.isLoading, () => budget.refetch());
+  const refresh = usePullRefresh(budget.isFetching && !budget.isLoading, () => {
+    budget.refetch();
+    plansQ.refetch();
+  });
 
   return (
     <View className="flex-1 bg-bg">
@@ -135,7 +143,7 @@ export default function BudgetScreen() {
           <LoadingState />
         ) : budget.isError || !budget.data ? (
           <ErrorState error={budget.error} onRetry={budget.refetch} />
-        ) : budget.data.rows.length === 0 ? (
+        ) : budget.data.rows.length === 0 && plans.length === 0 ? (
           <EmptyState
             title="Sin presupuesto este período"
             hint="Toca «Ajustar» arriba para fijar un monto por grupo."
@@ -164,9 +172,10 @@ export default function BudgetScreen() {
               </>
             ) : null}
 
-            {savingsRows.length > 0 ? (
+            {savingsRows.length + plans.length > 0 ? (
               <SavingsGoalsCard
                 rows={savingsRows}
+                plans={plans}
                 currency={currency}
                 from={budget.data.period_start}
                 to={budget.data.period_end}

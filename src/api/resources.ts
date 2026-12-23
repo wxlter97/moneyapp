@@ -34,6 +34,8 @@ import type {
   CanAfford,
   GoalContributions,
   GoalProjection,
+  MonthForecast,
+  SavingsPlan,
   MemberSpending,
   InstallmentPurchase,
   InstallmentPurchaseInput,
@@ -757,6 +759,12 @@ export const reports = {
   /** "¿Me alcanza?": cómo quedarían el presupuesto y la categoría. No crea nada. */
   canAfford: (params: { amount: string; category?: string }) =>
     api.get<CanAfford>('/reports/can-afford/', { params }).then((r) => r.data),
+
+  /** Con cuánto cierra el mes y cuánto se puede gastar por día. */
+  forecast: () => api.get<MonthForecast>('/reports/forecast/').then((r) => r.data),
+
+  /** Cuánto apartar este mes para cada meta de ahorro. */
+  savingsPlan: () => api.get<SavingsPlan[]>('/reports/savings-plan/').then((r) => r.data),
 };
 
 // --- soporte (reportar errores, consultas, sugerencias) -----------------

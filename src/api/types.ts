@@ -1218,6 +1218,43 @@ export interface GoalProjection {
   on_track: boolean | null;
 }
 
+/** Cómo cierra el mes a este ritmo -- `reports/forecast/`. */
+export interface MonthForecast {
+  base_currency: string;
+  month_end: ISODate;
+  /** Contando hoy. */
+  days_left: number;
+  /** Carteras de gasto menos lo que se debe en tarjetas (sin cuotas por vencer). */
+  available: Money;
+  income: Money;
+  bills: Money;
+  savings: Money;
+  /** `null` (y también `everyday` y `closing`) sin una semana de historial. */
+  daily_pace: Money | null;
+  everyday: Money | null;
+  unusual_count: number;
+  closing: Money | null;
+  safe_daily: Money;
+  safe_daily_basis: 'balance' | 'budget';
+}
+
+/** Cuánto apartar este mes para una cartera de ahorro -- `reports/savings-plan/`. */
+export interface SavingsPlan {
+  wallet: UUID;
+  name: string;
+  currency: string;
+  goal_amount: Money;
+  goal_date: ISODate | null;
+  balance: Money;
+  status: 'active' | 'reached' | 'overdue' | 'no_plan';
+  basis: 'date' | 'contribution' | null;
+  months_left: number | null;
+  /** Sólo con `status: 'active'`. */
+  monthly: Money | null;
+  contributed: Money;
+  pending: Money | null;
+}
+
 /** Compra a plazo con cuotas que todavía no vencen. */
 export interface StatementInstallmentLine {
   id: UUID;
