@@ -17,6 +17,12 @@ interface LockScreenProps {
   biometricAvailable: boolean;
 }
 
+/** "45 s" / "2:05 min". */
+function formatWait(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`;
+}
+
 /**
  * Overlay de pantalla completa que tapa TODO el contenido de la app hasta
  * que se verifica Face ID/Touch ID o el PIN. `AppLockGate` decide cuándo
@@ -44,7 +50,10 @@ export function LockScreen({ onUnlock, biometricAvailable }: LockScreenProps) {
     setError(null);
     const ok = await authenticateWithBiometrics();
     setCheckingBiometric(false);
-    if (ok) unlock.current();
+    if (ok) {
+      void pinStore.clearFails();
+      unlock.current();
+    }
   }, []);
 
   // Pide Face ID solo, una vez por cada vuelta a la app. iOS lo rechaza si la app
@@ -65,25 +74,53 @@ export function LockScreen({ onUnlock, biometricAvailable }: LockScreenProps) {
     return () => sub.remove();
   }, [biometricAvailable, biometricEnabled, tryBiometric]);
 
-  async function onDigit(d: string) {
-    if (pin.length >= PIN_LENGTH) return;
-    const next = pin + d;
+  // En una ref y no sólo en el estado: dos toques seguidos llegan antes de que
+  // se vuelva a pintar, y el segundo pisaba al primero.
+  const typed = useRef('');
+  function setTyped(next: string) {
+    typed.current = next;
     setPin(next);
+  }
+
+  // Tras varios PIN incorrectos seguidos hay que esperar.
+  const [waitUntil, setWaitUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const waitSeconds = Math.max(0, Math.ceil((waitUntil - now) / 1000));
+  useEffect(() => {
+    void pinStore.getFails().then(({ until }) => {
+      setNow(Date.now());
+      setWaitUntil(until);
+    });
+  }, []);
+  const waiting = waitSeconds > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [waiting]);
+
+  async function onDigit(d: string) {
+    if (waiting || typed.current.length >= PIN_LENGTH) return;
+    const next = typed.current + d;
+    setTyped(next);
     setError(null);
-    if (next.length === PIN_LENGTH) {
-      const ok = await pinStore.verifyPin(next);
-      if (ok) {
-        onUnlock();
-      } else {
-        haptics.error();
-        setError('PIN incorrecto');
-        setPin('');
-      }
+    if (next.length < PIN_LENGTH) return;
+    if (await pinStore.verifyPin(next)) {
+      await pinStore.clearFails();
+      onUnlock();
+      return;
     }
+    haptics.error();
+    const { until } = await pinStore.addFail();
+    setNow(Date.now());
+    setWaitUntil(until);
+    setError('PIN incorrecto');
+    setTyped('');
   }
 
   function onBackspace() {
-    setPin((p) => p.slice(0, -1));
+    if (typed.current.length >= PIN_LENGTH) return; // ya se está verificando
+    setTyped(typed.current.slice(0, -1));
     setError(null);
   }
 
@@ -117,10 +154,12 @@ export function LockScreen({ onUnlock, biometricAvailable }: LockScreenProps) {
         <>
           <View className="items-center gap-4">
             <PinDots length={PIN_LENGTH} filled={pin.length} />
-            <Text className="text-expense h-4 text-xs">{error ?? ''}</Text>
+            <Text className="text-expense h-4 text-xs">
+              {waiting ? `Demasiados intentos. Probá en ${formatWait(waitSeconds)}.` : (error ?? '')}
+            </Text>
           </View>
 
-          <PinPad onDigit={onDigit} onBackspace={onBackspace} />
+          <PinPad onDigit={onDigit} onBackspace={onBackspace} disabled={waiting} />
 
           {biometricAvailable && biometricEnabled ? (
             <Pressable onPress={tryBiometric} accessibilityRole="button" className="py-1 active:opacity-60">

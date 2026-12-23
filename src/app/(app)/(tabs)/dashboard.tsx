@@ -67,6 +67,7 @@ import {
   filtersToParams,
   matchesFilters,
 } from '@/lib/transactionFilters';
+import { useCurrentMonth } from '@/lib/useCurrentMonth';
 import { useWorkspaceStore } from '@/store/workspace';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
@@ -76,7 +77,7 @@ export default function OverviewScreen() {
   const tab = useUIStore((s) => s.overviewTab);
   const setTab = useUIStore((s) => s.setOverviewTab);
   const hideAmounts = useUIStore((s) => s.hideAmounts);
-  const [month, setMonth] = useState(currentYearMonth);
+  const [month, setMonth] = useCurrentMonth();
 
   // `?month=YYYY-MM` (p. ej. "Ver movimientos del mes" del resumen mensual,
   // que habla del mes ya cerrado): abre la lista de ese mes en vez del
@@ -88,7 +89,7 @@ export default function OverviewScreen() {
     if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) return;
     setMonth({ year: Number(m[1]), month: Number(m[2]) });
     setTab('lista');
-  }, [monthParam, setTab]);
+  }, [monthParam, setMonth, setTab]);
 
   const canSeeNetWorth = useHasFeature('net_worth');
   const canSeeCalendar = useHasFeature('calendar');
@@ -319,7 +320,9 @@ function ResumenTab({ currency }: { currency: string }) {
             >
               <Icon name="inbox" size={14} color={colors.warning} />
               <Text className="text-warning text-xs" style={{ fontFamily: fonts.semibold }}>
-                {summary.data.pending_email_imports} importación(es) por correo pendientes.
+                {summary.data.pending_email_imports === 1
+                  ? '1 importación por correo pendiente.'
+                  : `${summary.data.pending_email_imports} importaciones por correo pendientes.`}
               </Text>
             </Pressable>
           ) : null}
@@ -1048,7 +1051,7 @@ export function ListaTab({
         searching ? (
           <EmptyState title="Sin resultados" hint="Probá con otro texto o filtro." />
         ) : (
-          <EmptyState title="Sin movimientos este mes" hint="Agrega uno con el botón +." />
+          <EmptyState title="Sin movimientos este mes" hint="Agregá uno con el botón +." />
         )
       ) : items.length === 0 ? (
         <EmptyState title="Sin resultados" hint="Probá con otro texto o filtro." />
@@ -1102,7 +1105,7 @@ export function ListaTab({
 // dos fuentes que ya existían cada una por su lado (Lista y "Programado").
 // ---------------------------------------------------------------------------
 function CalendarTab({ currency }: { currency: string }) {
-  const [month, setMonth] = useState(currentYearMonth);
+  const [month, setMonth] = useCurrentMonth();
   const [selected, setSelected] = useState(todayISO);
   const today = todayISO();
 

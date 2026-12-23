@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Platform, ScrollView, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { useDownloadBackup, useRestoreWorkspace } from '@/api/queries';
 import type { WorkspaceBackup } from '@/api/types';
 import { errorMessage } from '@/api/errors';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { dismissModal } from '@/components/ui/ModalHeader';
@@ -117,12 +118,12 @@ export default function BackupScreen() {
 
   return (
     <ProFeatureGate feature="backup">
-      <ScrollView contentContainerClassName="gap-4 py-3" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-3">
         <Card title="Descargar respaldo completo">
           <Text className="text-text-muted text-sm">
             Un archivo JSON con todo lo de este presupuesto: carteras, categorías, etiquetas,
             presupuestos por categoría, recurrentes, compras a plazo y transacciones (no incluye
-            las fotos de recibo). Guárdalo en un lugar seguro para poder restaurarlo después.
+            las fotos de recibo). Guardalo en un lugar seguro para poder restaurarlo después.
           </Text>
 
           {Platform.OS !== 'web' ? (
@@ -158,7 +159,7 @@ export default function BackupScreen() {
             </Text>
           ) : restored ? (
             <Text className="text-income mt-3 text-sm">
-              Presupuesto restaurado. Ya puedes cerrar esta pantalla.
+              Presupuesto restaurado. Ya podés cerrar esta pantalla.
             </Text>
           ) : (
             <View className="mt-3 gap-3">
@@ -186,7 +187,7 @@ export default function BackupScreen() {
               {picked ? (
                 <>
                   <TextField
-                    label={`Escribe "${target}" para confirmar`}
+                    label={`Escribí "${target}" para confirmar`}
                     value={typed}
                     onChangeText={setTyped}
                     autoCapitalize="none"
@@ -206,7 +207,7 @@ export default function BackupScreen() {
         </Card>
 
         {restored ? <Button label="Listo" onPress={dismissModal} /> : null}
-      </ScrollView>
+      </FormScroll>
     </ProFeatureGate>
   );
 }

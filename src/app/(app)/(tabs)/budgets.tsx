@@ -146,7 +146,7 @@ export default function BudgetScreen() {
         ) : budget.data.rows.length === 0 && plans.length === 0 ? (
           <EmptyState
             title="Sin presupuesto este período"
-            hint="Toca «Ajustar» arriba para fijar un monto por grupo."
+            hint="Tocá «Ajustar» arriba para fijar un monto por grupo."
           />
         ) : (
           <>

@@ -90,7 +90,7 @@ describe('StatementScanScreen', () => {
 
   it('crea la cartera con saldo inicial que cuadra con el corte y banco cruzado por nombre', async () => {
     await scanned();
-    await fireEvent.press(screen.getByText('Elige una categoría'));
+    await fireEvent.press(screen.getByText('Elegí una categoría'));
     await fireEvent.press(screen.getByText('Transporte'));
     await fireEvent.press(screen.getByRole('button', { name: /Crear cartera e importar 2/ }));
 

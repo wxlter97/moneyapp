@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
@@ -39,7 +39,14 @@ export default function SecurityScreen() {
   const [step, setStep] = useState<WizardStep>('idle');
   const [purpose, setPurpose] = useState<WizardPurpose>('enable');
   const [firstPin, setFirstPin] = useState('');
-  const [pin, setPin] = useState('');
+  const [pin, setPinState] = useState('');
+  // En una ref además del estado: dos toques seguidos llegan antes de que se
+  // vuelva a pintar, y el segundo pisaba al primero.
+  const typed = useRef('');
+  function setPin(next: string) {
+    typed.current = next;
+    setPinState(next);
+  }
   const [wizardError, setWizardError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,8 +82,8 @@ export default function SecurityScreen() {
   }
 
   async function onDigit(d: string) {
-    if (pin.length >= PIN_LENGTH) return;
-    const next = pin + d;
+    if (typed.current.length >= PIN_LENGTH) return;
+    const next = typed.current + d;
     setPin(next);
     if (next.length < PIN_LENGTH) return;
 
@@ -105,7 +112,7 @@ export default function SecurityScreen() {
   }
 
   function onBackspace() {
-    setPin((p) => p.slice(0, -1));
+    setPin(typed.current.slice(0, -1));
   }
 
   return (

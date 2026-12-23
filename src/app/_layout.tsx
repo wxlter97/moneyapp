@@ -2,7 +2,7 @@ import '../../global.css';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Appearance, Platform } from 'react-native';
+import { Appearance, Platform, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -131,6 +131,10 @@ export default function RootLayout() {
     [accentShade.primary, accentShade.primaryFg],
   );
 
+  // Con la app abierta, iOS no vuelve a medir los textos ya pintados al cambiar
+  // el tamaño de letra del sistema (salían cortados): se monta todo de nuevo.
+  const { fontScale } = useWindowDimensions();
+
   const [fontsRegistered] = useFonts(APP_FONTS);
   // En web, "registrada" no es "descargada" (ver `waitForWebFonts`): sin esta
   // segunda espera, Safari pintaba la app con la fuente de respaldo mientras
@@ -155,10 +159,14 @@ export default function RootLayout() {
     void bootstrap();
   }, [bootstrap]);
 
-  // Aplica el esquema ya resuelto (nunca el literal 'system', ver arriba).
+  // En web se aplica el esquema ya resuelto (nunca el literal 'system', ver
+  // arriba). En nativo es al revés: fijar un valor concreto pisa lo que
+  // `Appearance` informa como "del sistema", así que volver a «Sistema» se
+  // quedaba pegado en el último tema elegido a mano.
+  const appliedScheme = Platform.OS === 'web' ? scheme : pref;
   useEffect(() => {
-    colorScheme.set(scheme);
-  }, [scheme]);
+    colorScheme.set(appliedScheme);
+  }, [appliedScheme]);
 
   // Fondo de la ventana nativa (no del árbol de React): sin esto, el área
   // detrás del status bar / Dynamic Island en iOS queda con el fondo que
@@ -206,6 +214,7 @@ export default function RootLayout() {
             <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
             {fontsLoaded ? (
               <Stack
+                key={Platform.OS === 'web' ? 'app' : `app-${fontScale}`}
                 screenOptions={{
                   headerShown: false,
                   animation: 'slide_from_right',

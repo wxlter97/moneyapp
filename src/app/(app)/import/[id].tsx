@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import {
@@ -14,6 +14,7 @@ import { errorMessage, fieldErrors } from '@/api/errors';
 import type { CategoryType } from '@/api/types';
 import { CategoryPickerField } from '@/components/CategoryGrid';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { DateField } from '@/components/ui/DateField';
 import { dismissModal, ModalHeader } from '@/components/ui/ModalHeader';
@@ -25,6 +26,7 @@ import { ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
 import { todayISO } from '@/lib/date';
 import { toNumber } from '@/lib/money';
+import { toast } from '@/store/snackbar';
 import { useUIStore } from '@/store/ui';
 import { useColors } from '@/theme';
 
@@ -97,6 +99,7 @@ export default function ConfirmImportScreen() {
         },
       });
       haptics.success();
+      toast('Movimiento guardado.');
       dismissModal();
     } catch (err) {
       haptics.error();
@@ -124,8 +127,8 @@ export default function ConfirmImportScreen() {
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Confirmar importación" />
       <ProFeatureGate feature="import_email">
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <View className="flex-1">
+        <FormScroll contentContainerClassName="gap-4 py-2">
           {log ? (
             <View className="gap-0.5 rounded-2xl bg-surface-2 px-4 py-3">
               <Text className="text-text-muted text-xs">Del correo</Text>
@@ -218,7 +221,7 @@ export default function ConfirmImportScreen() {
                     error={fields.rule_merchant}
                   />
                   <Text className="text-text-muted text-xs">
-                    Quita lo que cambie de una compra a otra, como el número de sucursal.
+                    Quitá lo que cambie de una compra a otra, como el número de sucursal.
                   </Text>
                 </View>
               ) : null}
@@ -245,8 +248,8 @@ export default function ConfirmImportScreen() {
           />
 
           <Button label="Confirmar e importar" disabled={!canSubmit} loading={confirm.isPending} onPress={onSubmit} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </FormScroll>
+      </View>
       </ProFeatureGate>
     </Screen>
   );

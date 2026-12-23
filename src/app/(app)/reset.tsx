@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useResetWorkspace } from '@/api/queries';
 import type { ResetScope } from '@/api/resources';
 import { errorMessage } from '@/api/errors';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { dismissModal, ModalHeader } from '@/components/ui/ModalHeader';
@@ -11,6 +12,7 @@ import { Screen } from '@/components/ui/Screen';
 import { haptics } from '@/lib/haptics';
 import { fonts } from '@/theme/typography';
 import { useWorkspaceStore } from '@/store/workspace';
+import { toast } from '@/store/snackbar';
 
 const OPTIONS: { value: ResetScope; title: string; hint: string }[] = [
   {
@@ -43,6 +45,7 @@ export default function ResetScreen() {
     setError(null);
     try {
       await reset.mutateAsync({ id: activeId, scope });
+      toast('Listo, se borraron los datos.');
       dismissModal();
     } catch (err) {
       setError(errorMessage(err, 'No se pudo reiniciar.'));
@@ -52,7 +55,7 @@ export default function ResetScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Restablecer datos" />
-      <ScrollView contentContainerClassName="gap-4 py-3" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-3">
         <View className="rounded-2xl bg-expense/10 p-3">
           <Text className="text-text text-sm">
             Esto borra datos de{' '}
@@ -84,7 +87,7 @@ export default function ResetScreen() {
         ))}
 
         <TextField
-          label={`Escribe "${target}" para confirmar`}
+          label={`Escribí "${target}" para confirmar`}
           value={typed}
           onChangeText={setTyped}
           autoCapitalize="none"
@@ -99,7 +102,7 @@ export default function ResetScreen() {
           disabled={!canRun}
           onPress={onRun}
         />
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

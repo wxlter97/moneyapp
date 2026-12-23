@@ -136,7 +136,7 @@ export function TransactionFilterPanel({
             />
           ))}
         </View>
-        <Text className="text-text-muted text-xs">Toca otra vez para ver las que no la tienen.</Text>
+        <Text className="text-text-muted text-xs">Tocá otra vez para ver las que no la tienen.</Text>
       </Section>
 
       {activeCount > 0 ? (

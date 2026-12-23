@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Platform, ScrollView, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 
 import { useCreateSupportTicket } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
 import type { SupportTicketType } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { ModalHeader } from '@/components/ui/ModalHeader';
 import { Screen } from '@/components/ui/Screen';
@@ -53,7 +54,7 @@ export default function SupportNewScreen() {
   return (
     <Screen edges={['top', 'bottom']} variant="drawer">
       <ModalHeader title="Nuevo reporte" />
-      <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         <View className="gap-1.5">
           <Text className="text-text-muted text-sm">Tipo</Text>
           <Segmented value={type} onChange={setType} options={TYPE_OPTIONS} />
@@ -88,7 +89,7 @@ export default function SupportNewScreen() {
         {error ? <Text className="text-expense text-sm">{error}</Text> : null}
 
         <Button label="Mandar" loading={create.isPending} disabled={!canSubmit} onPress={onSubmit} />
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

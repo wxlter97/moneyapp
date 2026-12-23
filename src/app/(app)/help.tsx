@@ -44,7 +44,7 @@ const SECTIONS: FaqSection[] = [
   {
     title: 'Tarjetas: cuánto pagar',
     body:
-      'Con el día de corte y la fecha límite configurados, cada tarjeta dice en una frase qué toca: "Paga $X antes del 20" (el total del estado: pagarlo a tiempo = 0 intereses), "Vencido: paga $X hoy", o "Listo hasta el próximo corte". Lo comprado después del corte va al estado siguiente. "Pagar todo" suma eso también, sin adelantar cuotas de compras a plazo: deja la tarjeta al día por completo. El mínimo solo evita el recargo; el resto genera intereses.',
+      'Con el día de corte y la fecha límite configurados, cada tarjeta dice en una frase qué toca: "Pagá $X antes del 20" (el total del estado: pagarlo a tiempo = 0 intereses), "Vencido: pagá $X hoy", o "Listo hasta el próximo corte". Lo comprado después del corte va al estado siguiente. "Pagar todo" suma eso también, sin adelantar cuotas de compras a plazo: deja la tarjeta al día por completo. El mínimo solo evita el recargo; el resto genera intereses.',
   },
   {
     title: 'Presupuesto por categoría',

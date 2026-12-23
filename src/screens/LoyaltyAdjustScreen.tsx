@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import {
@@ -11,6 +11,7 @@ import {
 import { errorMessage, fieldErrors } from '@/api/errors';
 import type { LoyaltyMovement, LoyaltyProgramBalance, LoyaltyWalletBalance } from '@/api/types';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { DateField } from '@/components/ui/DateField';
 import { dismissModal } from '@/components/ui/ModalHeader';
@@ -47,7 +48,7 @@ export default function LoyaltyAdjustScreen() {
 
   return (
     <ProFeatureGate feature="loyalty">
-      <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         {summary.isLoading || (editing && movements.isLoading) ? (
           <LoadingState />
         ) : summary.isError ? (
@@ -59,7 +60,7 @@ export default function LoyaltyAdjustScreen() {
           // iniciales se toman al montarse, sin efectos que los copien después.
           <AdjustForm key={movement?.id ?? 'new'} wallet={wallet} program={program} movement={movement} />
         )}
-      </ScrollView>
+      </FormScroll>
     </ProFeatureGate>
   );
 }
@@ -151,7 +152,7 @@ function AdjustForm({
 
       {editing && isRedeem ? (
         <Text className="text-text-muted text-xs">
-          La cantidad de un canje no se cambia: si te equivocaste, deshazlo y vuelve a canjear. Aquí puedes
+          La cantidad de un canje no se cambia: si te equivocaste, deshacelo y volvé a canjear. Acá podés
           corregir la fecha y la nota.
         </Text>
       ) : (

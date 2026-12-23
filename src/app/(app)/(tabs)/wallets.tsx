@@ -171,8 +171,8 @@ export default function WalletsScreen() {
                 title={netFilter === 'all' ? 'Sin carteras' : 'Nada con este filtro'}
                 hint={
                   netFilter === 'all'
-                    ? 'Crea una con el botón de arriba.'
-                    : 'Cambia el filtro para ver el resto de tus carteras.'
+                    ? 'Creá una con el botón de arriba.'
+                    : 'Cambiá el filtro para ver el resto de tus carteras.'
                 }
               />
             ) : (

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { useCreateLoyaltyMovement, useLoyaltySummary, useWallets } from '@/api/queries';
 import { walletLabel } from '@/api/queries/lookups';
 import { errorMessage, fieldErrors } from '@/api/errors';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { DateField } from '@/components/ui/DateField';
 import { dismissModal } from '@/components/ui/ModalHeader';
@@ -91,7 +92,7 @@ export default function LoyaltyRedeemScreen() {
 
   return (
     <ProFeatureGate feature="loyalty">
-      <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         {summary.isLoading ? (
           <LoadingState />
         ) : summary.isError ? (
@@ -163,7 +164,7 @@ export default function LoyaltyRedeemScreen() {
             <Button label="Canjear" disabled={!canSubmit} loading={create.isPending} onPress={onSubmit} />
           </>
         )}
-      </ScrollView>
+      </FormScroll>
     </ProFeatureGate>
   );
 }

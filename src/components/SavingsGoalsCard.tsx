@@ -146,8 +146,8 @@ function PlanRow({ plan }: { plan: SavingsPlan }) {
         </Text>
         <Text className="text-text-muted text-xs">
           {plan.status === 'overdue'
-            ? 'La fecha de esta meta ya pasó. Toca para elegir otra.'
-            : 'Ponle una fecha y te digo cuánto apartar al mes.'}
+            ? 'La fecha de esta meta ya pasó. Tocá para elegir otra.'
+            : 'Ponele una fecha y te digo cuánto apartar al mes.'}
         </Text>
       </Pressable>
     );

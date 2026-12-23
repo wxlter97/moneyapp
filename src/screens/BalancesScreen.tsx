@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import {
   useCreatePerson,
@@ -11,6 +11,7 @@ import {
 import { errorMessage } from '@/api/errors';
 import type { Person, PersonBalance } from '@/api/types';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -116,9 +117,8 @@ export default function BalancesScreen() {
         </Text>
       </Pressable>
 
-      <ScrollView
+      <FormScroll
         contentContainerClassName="gap-3 py-2"
-        keyboardShouldPersistTaps="handled"
         refreshControl={refresh}
       >
         {adding ? (
@@ -247,7 +247,7 @@ export default function BalancesScreen() {
             </View>
           )}
         </Card>
-      </ScrollView>
+      </FormScroll>
     </ProFeatureGate>
   );
 }

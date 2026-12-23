@@ -8,6 +8,31 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.18.0] - 2026-12-23
+
+### Agregado
+- Agregar transacción: «Guardar» queda siempre a la vista y dice qué falta completar. Se propone la última cartera que usaste.
+- Aviso breve al guardar («Gasto guardado.», «Presupuesto guardado.»…).
+- App nativa: el teclado numérico tiene «Listo» para cerrarlo.
+- Bloqueo: después de 5 PIN equivocados hay que esperar, cada vez más, antes de volver a probar.
+
+### Cambiado
+- Todos los textos de la app tratan de vos.
+- Los datos se actualizan al volver a la app, y el mes cambia solo si quedó abierta de un mes a otro.
+- «Crear desde un estado de cuenta» aparece en Nueva cartera solo si la IA está activada.
+- Dividir entre personas y Soporte se abren como diálogo en computadora, igual que las demás ventanas.
+
+### Corregido
+- Si eliminabas otro movimiento con «Deshacer» todavía a la vista, el primero no se borraba.
+- Presupuesto: la etiqueta «LÍMITE» salía cortada.
+- App nativa: deslizar un movimiento para eliminarlo dentro de una ventana abría el movimiento.
+- App nativa: «Deshacer» quedaba escondido detrás de las ventanas abiertas.
+- App nativa: el tema «Sistema» no seguía al iPhone.
+- App nativa: los toques rápidos en el PIN y en el teclado de montos se perdían.
+- App nativa: el teclado tapaba el campo que estabas escribiendo.
+- App nativa: Agregar transacción mostraba dos teclados a la vez.
+- App nativa: los textos se cortaban al cambiar el tamaño de letra del iPhone con la app abierta.
+
 ## [1.17.1] - 2026-12-23
 
 ### Agregado

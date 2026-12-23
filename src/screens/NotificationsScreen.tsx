@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Switch, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
 import { useNotificationPreferences, useUpdateNotificationPreferences } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -183,7 +184,7 @@ export default function NotificationsScreen() {
   return (
     <ProFeatureGate feature="notifications">
 
-      <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         <DeviceCard
           status={status}
           busy={busy}
@@ -349,7 +350,7 @@ export default function NotificationsScreen() {
             {saveError ? <Text className="text-expense px-1 text-xs">{saveError}</Text> : null}
           </>
         ) : null}
-      </ScrollView>
+      </FormScroll>
     </ProFeatureGate>
   );
 }

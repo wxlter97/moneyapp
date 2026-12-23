@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import {
@@ -10,6 +10,7 @@ import {
 } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
 import type { Person } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { AmountInput } from '@/components/ui/AmountInput';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -257,7 +258,7 @@ export default function SplitPeopleScreen() {
   return (
     <Screen edges={['top', 'bottom']} variant="drawer">
       <ModalHeader title="Dividir entre personas" />
-      <ScrollView contentContainerClassName="gap-3 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-3 py-2">
         <Card>
           <Text className="text-text-muted text-sm" numberOfLines={1}>
             {txn?.description || 'Transacción'}
@@ -341,7 +342,7 @@ export default function SplitPeopleScreen() {
           disabled={!canSubmit}
           onPress={onSubmit}
         />
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

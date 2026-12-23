@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { changePassword, setPassword as setPasswordApi } from '@/api/auth';
 import { errorMessage } from '@/api/errors';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { dismissModal, ModalHeader } from '@/components/ui/ModalHeader';
@@ -10,6 +11,7 @@ import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { haptics } from '@/lib/haptics';
 import { useAuthStore } from '@/store/auth';
+import { toast } from '@/store/snackbar';
 
 /** Refleja en el store que la cuenta ya tiene contraseña -- Cuenta lee esto
  * para no volver a mostrar "Agregar contraseña" sin pedir `/auth/me/` de nuevo. */
@@ -54,6 +56,7 @@ export default function PasswordScreen() {
       }
       setHasPasswordInStore();
       haptics.success();
+      toast('Contraseña guardada.');
       dismissModal();
     } catch (err) {
       haptics.error();
@@ -66,7 +69,7 @@ export default function PasswordScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title={hasPassword ? 'Cambiar contraseña' : 'Agregar contraseña'} />
-      <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         <Card>
           {!hasPassword ? (
             <Text className="text-text-muted mb-3 text-sm leading-5">
@@ -112,7 +115,7 @@ export default function PasswordScreen() {
             />
           </View>
         </Card>
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

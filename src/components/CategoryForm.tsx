@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
 
 import {
   useCategories,
@@ -11,6 +11,7 @@ import {
 } from '@/api/queries';
 import { errorMessage, fieldErrors } from '@/api/errors';
 import type { CategoryInput, CategoryType } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { dismissModal } from '@/components/ui/ModalHeader';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
@@ -18,6 +19,7 @@ import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
+import { toast } from '@/store/snackbar';
 import { useColors } from '@/theme';
 import { muteColor } from '@/theme/accents';
 import { fonts } from '@/theme/typography';
@@ -146,6 +148,7 @@ export function CategoryForm({
     try {
       if (editing) await update.mutateAsync({ id: categoryId!, input: payload });
       else await create.mutateAsync(payload);
+      toast(editing ? 'Cambios guardados.' : 'Categoría creada.');
       dismissModal();
     } catch (err) {
       setFields(fieldErrors(err));
@@ -157,6 +160,7 @@ export function CategoryForm({
     if (!categoryId) return;
     try {
       await remove.mutateAsync(categoryId);
+      toast('Categoría eliminada.');
       dismissModal();
     } catch (err) {
       setConfirmingDelete(false);
@@ -169,11 +173,8 @@ export function CategoryForm({
   if (editing && categoriesQ.isLoading) return <LoadingState />;
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1"
-    >
-      <ScrollView contentContainerClassName="gap-4 py-3" keyboardShouldPersistTaps="handled">
+    <View className="flex-1">
+      <FormScroll contentContainerClassName="gap-4 py-3">
         {!editing ? (
           <View className="gap-1.5">
             <Text className="text-text-muted text-sm">Tipo</Text>
@@ -265,7 +266,7 @@ export function CategoryForm({
                   ? 'Su categoría padre es de ahorro.'
                   : savings
                     ? 'No cuenta como gasto, y su presupuesto es una meta: superarla es bueno.'
-                    : 'Actívalo si aquí apartas dinero en vez de gastarlo.'}
+                    : 'Activalo si acá apartás dinero en vez de gastarlo.'}
               </Text>
             </View>
             <Switch
@@ -335,7 +336,7 @@ export function CategoryForm({
             >
               <Text className="text-expense text-sm" style={{ fontFamily: fonts.semibold }}>
                 {confirmingReset
-                  ? 'Toca de nuevo para confirmar (no se puede deshacer)'
+                  ? 'Tocá de nuevo para confirmar (no se puede deshacer)'
                   : 'Poner en cero lo acumulado de esta categoría'}
               </Text>
             </Pressable>
@@ -387,7 +388,7 @@ export function CategoryForm({
             </View>
           </View>
         ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   );
 }

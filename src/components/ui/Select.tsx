@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { haptics } from '@/lib/haptics';
 import { useColors } from '@/theme';
@@ -48,7 +48,7 @@ export function Select({
   value,
   options,
   onChange,
-  placeholder = 'Selecciona…',
+  placeholder = 'Elegí…',
   error,
   disabled = false,
 }: SelectProps) {
@@ -67,6 +67,8 @@ export function Select({
         disabled={disabled}
         onPress={() => {
           haptics.tap();
+          // El teclado de otro campo taparía las opciones.
+          Keyboard.dismiss();
           setOpen((o) => !o);
         }}
         className={`h-12 flex-row items-center justify-between rounded-xl border bg-surface px-3 ${

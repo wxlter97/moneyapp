@@ -38,7 +38,7 @@ describe('/placed-order', () => {
     const { rerender } = await render(<PlacedOrderScreen />);
     mockPlan = { plan: { name: 'Pro', is_default: false } };
     await rerender(<PlacedOrderScreen />);
-    expect(screen.getByText('¡Listo! Ya tienes Pro')).toBeTruthy();
+    expect(screen.getByText('¡Listo! Ya tenés Pro')).toBeTruthy();
     mockRefetch.mockClear();
     await act(async () => { jest.advanceTimersByTime(20_000); });
     expect(mockRefetch).not.toHaveBeenCalled();

@@ -19,7 +19,8 @@ import { TransactionListSkeleton } from '@/components/ui/Skeleton';
 import { Segmented } from '@/components/ui/Segmented';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { cutoffFor, cycleRange, formatCycleRange, type CycleRange } from '@/lib/cardPayment';
-import { currentYearMonth, formatShortDate, monthRange, todayISO } from '@/lib/date';
+import { formatShortDate, monthRange, todayISO } from '@/lib/date';
+import { useCurrentMonth } from '@/lib/useCurrentMonth';
 import { haptics } from '@/lib/haptics';
 import { balanceAfterEach, groupByDay, useSwipeDeleteTransactions } from '@/lib/transactions';
 import { toNumber } from '@/lib/money';
@@ -44,7 +45,7 @@ export default function WalletTransactionsScreen() {
   const [chosenScope, setScope] = useState<Scope | null>(null);
   // Mientras no se elige, una tarjeta con corte arranca "Por estado".
   const scope: Scope = chosenScope ?? (billingDay ? 'cycle' : 'month');
-  const [month, setMonth] = useState(currentYearMonth);
+  const [month, setMonth] = useCurrentMonth();
   const [cycleOffset, setCycleOffset] = useState(0);
   const cycle = useMemo(
     () => (billingDay ? cycleRange(billingDay, cycleOffset) : null),

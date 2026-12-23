@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
+import { useKeyboardDone } from './KeyboardDone';
+
 interface AmountInputProps {
   label: string;
   /** Monto como string decimal ("25.50"). */
@@ -39,6 +41,7 @@ export function AmountInput({
   const cents = useMemo(() => toCents(value), [value]);
   const display = grouped.format(cents / 100);
   const [focused, setFocused] = useState(false);
+  const { inputAccessoryViewID, doneBar } = useKeyboardDone('number-pad');
 
   function handleChange(text: string) {
     // Reinterpreta TODOS los dígitos del campo como centavos: robusto ante
@@ -61,14 +64,18 @@ export function AmountInput({
           value={display}
           onChangeText={handleChange}
           keyboardType="number-pad"
+          inputAccessoryViewID={inputAccessoryViewID}
           autoFocus={autoFocus}
           selectTextOnFocus
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="flex-1 text-text text-2xl font-semibold"
+          // Tamaño sin `text-2xl`: su alto de línea baja el texto en iOS.
+          style={{ fontSize: 24 }}
+          className="flex-1 text-text font-semibold"
           accessibilityLabel={label}
         />
       </View>
+      {doneBar}
       {error ? <Text className="text-expense text-xs">{error}</Text> : null}
     </View>
   );

@@ -42,7 +42,7 @@ export function walletOption(wallet: Wallet, hidden = false): SelectOption {
   return {
     value: wallet.id,
     label: walletLabel(wallet),
-    detail: hidden ? '••••••' : owes ? `Debes ${amount}` : amount,
+    detail: hidden ? '••••••' : owes ? `Debés ${amount}` : amount,
     detailTone: !hidden && balance < 0 ? 'expense' : 'default',
   };
 }

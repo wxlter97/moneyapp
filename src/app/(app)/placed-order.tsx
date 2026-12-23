@@ -59,7 +59,7 @@ export default function PlacedOrderScreen() {
               <Icon name="star" size={28} color="#FFFFFF" />
             </View>
             <Text className="text-text text-center text-xl" style={{ fontFamily: fonts.bold }}>
-              ¡Listo! Ya tienes {plan!.name}
+              ¡Listo! Ya tenés {plan!.name}
             </Text>
             <Text className="text-text-muted text-center text-sm">
               Recibimos tu pago y tu plan quedó activo.
@@ -73,7 +73,7 @@ export default function PlacedOrderScreen() {
             </Text>
             <Text className="text-text-muted text-center text-sm">
               A veces el banco tarda unos minutos en confirmar. Si el pago se hizo, tu plan se
-              activa solo; no hace falta pagar otra vez. Puedes revisar el estado en Pro.
+              activa solo; no hace falta pagar otra vez. Podés revisar el estado en Pro.
             </Text>
             <Button label="Ver mi plan" onPress={() => router.replace('/pro')} />
           </>

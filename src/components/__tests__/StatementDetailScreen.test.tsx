@@ -83,7 +83,7 @@ beforeEach(() => mockPush.mockReset());
 describe('StatementDetailScreen', () => {
   it('arriba dice cuánto pagar y hasta cuándo; abajo, este estado / el próximo y cómo se llegó al total', async () => {
     await render(<StatementDetailScreen />);
-    expect(screen.getByLabelText(`Paga ${formatMoney(200, 'USD')} antes del 10 sep. Faltan 3 días · así no pagas intereses`)).toBeTruthy();
+    expect(screen.getByLabelText(`Pagá ${formatMoney(200, 'USD')} antes del 10 sep. Faltan 3 días · así no pagás intereses`)).toBeTruthy();
     expect(screen.getByText('Te falta')).toBeTruthy();
     expect(screen.getByText('Mínimo cubierto ✓')).toBeTruthy();
     expect(screen.getByText('Para quedar al día por completo')).toBeTruthy();
@@ -123,7 +123,7 @@ describe('StatementDetailScreen', () => {
     await render(<StatementDetailScreen />);
     expect(screen.queryByText('Pagar todo', { exact: false })).toBeTruthy();
     await fireEvent.press(screen.getByText('¿Qué significa cada cosa?'));
-    expect(screen.getByText(/Lo menos que puedes pagar para evitar el recargo/)).toBeTruthy();
+    expect(screen.getByText(/Lo menos que podés pagar para evitar el recargo/)).toBeTruthy();
   });
 
   it('un corte anterior no ofrece pagar ni el "va al próximo estado"', async () => {

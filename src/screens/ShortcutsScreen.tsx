@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 
 import {
@@ -12,6 +12,7 @@ import { errorMessage } from '@/api/errors';
 import { walletLabel } from '@/api/queries/lookups';
 import type { PersonalAccessToken } from '@/api/types';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -111,9 +112,8 @@ export default function ShortcutsScreen() {
 
   return (
     <ProFeatureGate feature="quick_add">
-      <ScrollView
+      <FormScroll
         contentContainerClassName="gap-4 py-2"
-        keyboardShouldPersistTaps="handled"
         refreshControl={refresh}
       >
         <Card>
@@ -196,7 +196,7 @@ export default function ShortcutsScreen() {
         {canInstall ? <InstallShortcutCard /> : null}
 
         <SetupInstructionsCard manualAlternative={canInstall} />
-      </ScrollView>
+      </FormScroll>
     </ProFeatureGate>
   );
 }

@@ -45,7 +45,7 @@ export default function StatementsScreen() {
         ) : cards.length === 0 ? (
           <EmptyState
             title="Sin tarjetas de crédito"
-            hint="Agrega el día de corte en una tarjeta (Herramientas → esa cartera) para ver aquí cuánto debes."
+            hint="Agregá el día de corte en una tarjeta (Herramientas → esa cartera) para ver acá cuánto debés."
           />
         ) : (
           <Card>

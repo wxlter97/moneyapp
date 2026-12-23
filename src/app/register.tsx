@@ -145,7 +145,7 @@ export default function RegisterScreen() {
           <Link href="/login" asChild>
             <Pressable className="items-center py-1 active:opacity-60">
               <Text className="text-text-muted text-sm">
-                ¿Ya tienes cuenta? <Text className="text-primary">Inicia sesión</Text>
+                ¿Ya tenés cuenta? <Text className="text-primary">Iniciá sesión</Text>
               </Text>
             </Pressable>
           </Link>

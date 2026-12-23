@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import {
   useCategories,
@@ -10,6 +10,7 @@ import {
 import { errorMessage, fieldErrors } from '@/api/errors';
 import type { MerchantRule } from '@/api/types';
 import { CategoryPickerField } from '@/components/CategoryGrid';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CategoryAvatar } from '@/components/ui/CategoryAvatar';
@@ -51,13 +52,12 @@ export default function MerchantRulesScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Reglas por comercio" />
-      <ScrollView
+      <FormScroll
         contentContainerClassName="gap-3 py-2"
-        keyboardShouldPersistTaps="handled"
         refreshControl={refresh}
       >
         <Text className="text-text-muted text-sm">
-          Elige a qué categoría va siempre un comercio. Se usa al importar correos, leer recibos y con
+          Elegí a qué categoría va siempre un comercio. Se usa al importar correos, leer recibos y con
           los Atajos. No cambia lo que ya registraste.
         </Text>
 
@@ -148,7 +148,7 @@ export default function MerchantRulesScreen() {
             })}
           </Card>
         )}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

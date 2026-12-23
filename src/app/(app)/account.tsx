@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useMyPlan } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -61,7 +62,7 @@ export default function AccountScreen() {
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Perfil" />
 
-      <ScrollView contentContainerClassName="gap-4 py-2">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         <Card>
           <View className="items-center gap-3 py-2">
             {user.profile_photo_url ? (
@@ -190,7 +191,7 @@ export default function AccountScreen() {
             onPress={() => router.push('/delete-account')}
           />
         </Card>
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

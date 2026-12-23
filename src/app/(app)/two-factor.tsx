@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 
 import { twoFactor } from '@/api/auth';
 import { errorMessage } from '@/api/errors';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ModalHeader } from '@/components/ui/ModalHeader';
@@ -143,7 +144,7 @@ export default function TwoFactorScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Verificación en dos pasos" />
-      <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         {step === 'loading' ? (
           <LoadingState />
         ) : step === 'off' ? (
@@ -271,7 +272,7 @@ export default function TwoFactorScreen() {
             </View>
           </Card>
         )}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }
