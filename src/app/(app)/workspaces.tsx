@@ -166,7 +166,7 @@ export default function WorkspacesScreen() {
                         <Icon
                           name="card"
                           size={16}
-                          color={isActive ? '#FFFFFF' : colors.textMuted}
+                          color={isActive ? colors.primaryFg : colors.textMuted}
                         />
                       </View>
                       <View className="flex-1">

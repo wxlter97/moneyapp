@@ -141,7 +141,7 @@ export default function BudgetScreen() {
 
         {budget.isLoading ? (
           <LoadingState />
-        ) : budget.isError || !budget.data ? (
+        ) : budget.isLoadingError || !budget.data ? (
           <ErrorState error={budget.error} onRetry={budget.refetch} />
         ) : budget.data.rows.length === 0 && plans.length === 0 ? (
           <EmptyState

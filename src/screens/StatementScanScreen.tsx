@@ -6,7 +6,6 @@ import {
   useBankEmailSchemas,
   useCategories,
   useImportStatement,
-  useLoyaltyBanks,
   useScanStatement,
   useWallets,
 } from '@/api/queries';
@@ -55,7 +54,6 @@ export default function StatementScanScreen() {
   const importer = useImportStatement();
   const walletsQ = useWallets();
   const categoriesQ = useCategories();
-  const loyaltyBanksQ = useLoyaltyBanks();
   const schemasQ = useBankEmailSchemas();
   const showSnackbar = useSnackbarStore((s) => s.show);
 

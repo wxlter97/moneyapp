@@ -1,7 +1,7 @@
 {
   "name": "web",
   "main": "expo-router/entry",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "dependencies": {
     "@expo-google-fonts/archivo": "^0.4.2",
     "@expo-google-fonts/archivo-black": "^0.4.1",
@@ -33,9 +33,11 @@
     "expo-linear-gradient": "~57.0.2",
     "expo-linking": "~57.0.14",
     "expo-local-authentication": "~57.0.3",
+    "expo-network": "~57.0.3",
     "expo-notifications": "~57.0.26",
     "expo-router": "~57.0.32",
     "expo-secure-store": "~57.0.4",
+    "expo-sharing": "~57.0.27",
     "expo-splash-screen": "~57.0.12",
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.3",

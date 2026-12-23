@@ -40,7 +40,7 @@ export function QueryBoundary<T>({
 }: {
   query: {
     isLoading: boolean;
-    isError: boolean;
+    isLoadingError: boolean;
     error: unknown;
     data: T | undefined;
     refetch: () => void;
@@ -48,7 +48,7 @@ export function QueryBoundary<T>({
   children: (data: T) => ReactNode;
 }) {
   if (query.isLoading) return <LoadingState />;
-  if (query.isError || query.data === undefined) {
+  if (query.isLoadingError || query.data === undefined) {
     return <ErrorState error={query.error} onRetry={query.refetch} />;
   }
   return <>{children(query.data)}</>;

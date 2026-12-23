@@ -12,9 +12,22 @@ import { loadTokens, registerAuthFailureHandler } from '@/api/client';
 import { pushDevices } from '@/api/resources';
 import type { User } from '@/api/types';
 import { getCachedPushDevice, clearCachedPushDevice } from '@/lib/notifications';
+import { queryClient } from '@/lib/queryClient';
 import { unsubscribeWebPush } from '@/lib/webPush';
+import { asyncKVStorage } from './kvStorage';
 import { getPendingReferral, useReferralStore } from './referral';
 import { useWorkspaceStore } from './workspace';
+
+/** Copia del usuario para poder abrir la app sin internet. */
+const USER_KEY = 'budget.user';
+
+async function loadCachedUser(): Promise<User | null> {
+  try {
+    return JSON.parse((await asyncKVStorage.getItem(USER_KEY)) ?? 'null') as User | null;
+  } catch {
+    return null;
+  }
+}
 
 type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 
@@ -64,8 +77,14 @@ export const useAuthStore = create<AuthState>()((set) => ({
       set({ status: 'anonymous', user: null });
       return;
     }
+    // Con sesión guardada se entra de una y se confirma por detrás: esperar al
+    // servidor mandaba al login a quien abría la app sin señal.
+    const cached = await loadCachedUser();
+    if (cached) set({ status: 'authenticated', user: cached });
     try {
       const user = await authApi.me();
+      // Pudo cerrar sesión mientras tanto.
+      if (cached && useAuthStore.getState().status !== 'authenticated') return;
       set({ status: 'authenticated', user });
     } catch (err) {
       // Sin `err.response` = la request nunca llegó a resolverse contra el
@@ -84,6 +103,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
       const transient = (e: unknown) =>
         isAxiosError(e) && (!e.response || e.response.status >= 500);
       if (transient(err)) {
+        if (cached) return;
         for (const wait of [1500, 4000]) {
           try {
             await new Promise((resolve) => setTimeout(resolve, wait));
@@ -161,6 +181,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
     }
     await authApi.logout();
     useWorkspaceStore.getState().reset();
+    // Que no queden los datos de esta cuenta guardados en el dispositivo.
+    queryClient.clear();
     set({ status: 'anonymous', user: null, pendingMfaToken: null });
   },
 }));
@@ -168,5 +190,13 @@ export const useAuthStore = create<AuthState>()((set) => ({
 // Si el refresh falla en cualquier request, caemos a anónimo.
 registerAuthFailureHandler(() => {
   useWorkspaceStore.getState().reset();
+  queryClient.clear();
   useAuthStore.setState({ status: 'anonymous', user: null, pendingMfaToken: null });
+});
+
+useAuthStore.subscribe((s, prev) => {
+  if (s.status === 'anonymous') void asyncKVStorage.removeItem(USER_KEY).catch(() => {});
+  else if (s.user && s.user !== prev.user) {
+    void asyncKVStorage.setItem(USER_KEY, JSON.stringify(s.user)).catch(() => {});
+  }
 });

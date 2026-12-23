@@ -9,7 +9,7 @@ export function errorMessage(err: unknown, fallback = 'Algo salió mal.'): strin
   }
 
   if (err.code === 'ECONNABORTED') return 'La petición tardó demasiado.';
-  if (!err.response) return 'No se pudo conectar con el servidor.';
+  if (!err.response) return 'Sin conexión con el servidor. Probá de nuevo cuando tengas señal.';
 
   const body = err.response.data as DRFErrorBody | undefined;
   if (!body) return `Error ${err.response.status}.`;

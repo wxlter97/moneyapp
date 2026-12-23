@@ -137,12 +137,12 @@ export default function TagsScreen() {
 
         {q.isLoading ? (
           <LoadingState />
-        ) : q.isError ? (
+        ) : q.isLoadingError ? (
           <ErrorState error={q.error} onRetry={q.refetch} />
         ) : items.length === 0 ? (
           <EmptyState
             title="Sin etiquetas"
-            hint="Créalas acá, o escribí un nombre nuevo directamente al elegir etiquetas en una transacción."
+            hint="Crealas acá, o escribí un nombre nuevo directamente al elegir etiquetas en una transacción."
           />
         ) : (
           <Card>

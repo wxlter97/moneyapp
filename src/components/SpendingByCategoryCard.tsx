@@ -71,7 +71,6 @@ export function SpendingByCategoryCard({ currency }: { currency: string }) {
 
   const r = (SIZE - STROKE_SELECTED) / 2;
   const circumference = 2 * Math.PI * r;
-  let offset = 0;
 
   return (
     <Card title="Gastos por categoría">
@@ -106,7 +105,8 @@ export function SpendingByCategoryCard({ currency }: { currency: string }) {
                     />
                     {slices.map((s, i) => {
                       const len = Math.max(s.share * circumference - (slices.length > 1 ? GAP : 0), 1);
-                      const el = (
+                      const offset = slices.slice(0, i).reduce((sum, p) => sum + p.share, 0) * circumference;
+                      return (
                         <Circle
                           key={String(s.id)}
                           cx={SIZE / 2}
@@ -121,8 +121,6 @@ export function SpendingByCategoryCard({ currency }: { currency: string }) {
                           onPress={() => select(s)}
                         />
                       );
-                      offset += s.share * circumference;
-                      return el;
                     })}
                 </Svg>
                 <View
@@ -174,7 +172,7 @@ export function SpendingByCategoryCard({ currency }: { currency: string }) {
                     <View className="flex-1">
                       <Text
                         className="text-text text-sm"
-                        style={{ fontFamily: isSel ? fonts.semibold : undefined }}
+                        style={isSel ? { fontFamily: fonts.semibold } : undefined}
                         numberOfLines={1}
                       >
                         {nameOf(s)}

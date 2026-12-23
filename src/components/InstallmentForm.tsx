@@ -126,7 +126,7 @@ export function InstallmentForm({ installmentId }: { installmentId?: string }) {
   }
 
   if (editing && existing.isLoading) return <LoadingState />;
-  if (editing && existing.isError) {
+  if (editing && existing.isLoadingError) {
     // Sin esto quedaba el formulario vacío, y "Guardar" pisaba la compra con
     // campos en blanco.
     return <ErrorState error={existing.error} onRetry={existing.refetch} />;

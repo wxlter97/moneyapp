@@ -124,7 +124,7 @@ export default function AppLayout() {
   // Autenticado: esperamos a conocer los workspaces del usuario (+ el store
   // de seguridad, para que `AppLockGate` pueda leer `enabled` ya hidratado
   // en su primer render y no arriesgue un flash de contenido sin bloquear).
-  if (!wsHydrated || !securityHydrated || wsQuery.isLoading) {
+  if (!wsHydrated || !securityHydrated || wsQuery.isPending) {
     return (
       <Centered>
         <ActivityIndicator color={colors.primary} />
@@ -132,7 +132,7 @@ export default function AppLayout() {
     );
   }
 
-  if (wsQuery.isError) {
+  if (wsQuery.isLoadingError) {
     return (
       <Centered>
         <Text className="text-text text-center">

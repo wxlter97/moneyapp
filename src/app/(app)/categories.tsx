@@ -88,7 +88,7 @@ export default function CategoriesScreen() {
       >
         {categoriesQ.isLoading ? (
           <LoadingState />
-        ) : categoriesQ.isError ? (
+        ) : categoriesQ.isLoadingError ? (
           <ErrorState error={categoriesQ.error} onRetry={categoriesQ.refetch} />
         ) : !hasData ? (
           <>

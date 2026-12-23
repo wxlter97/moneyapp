@@ -150,7 +150,6 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   // el plan (mismo fail-open que el resto de la app).
   const canDuplicate = useHasFeature('transaction_duplicate');
   const canRefund = useHasFeature('refunds');
-  const canInstallments = useHasFeature('installments');
   const canSplitCategories = useHasFeature('split_categories');
   const canSplitPeople = useHasFeature('split_people');
   const create = useCreateTransaction();
@@ -685,7 +684,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   }
 
   if ((editing || duplicateFromId) && existing.isLoading) return <LoadingState />;
-  if ((editing || duplicateFromId) && existing.isError) {
+  if ((editing || duplicateFromId) && existing.isLoadingError) {
     // Sin esto quedaba el formulario vacío, y "Guardar" pisaba la transacción con
     // campos en blanco.
     return <ErrorState error={existing.error} onRetry={existing.refetch} />;

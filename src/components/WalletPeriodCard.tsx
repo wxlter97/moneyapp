@@ -89,7 +89,7 @@ function Line({
     <View className="flex-row items-center gap-2">
       <Text
         className="text-text flex-1 text-sm"
-        style={{ fontFamily: bold ? fonts.semibold : undefined }}
+        style={bold ? { fontFamily: fonts.semibold } : undefined}
         numberOfLines={1}
       >
         {sign ? `${sign} ` : ''}

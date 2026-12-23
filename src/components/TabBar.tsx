@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { AddTransactionFab } from './AddTransactionFab';
 import { SideNav } from './SideNav';
 import { TAB_SCREENS } from './tabBarConfig';
 import { GlassSurface } from './ui/GlassSurface';
@@ -99,25 +100,36 @@ export function TabBar({ state, navigation, insets }: TabBarProps) {
       style={{ position: 'absolute', left: 0, right: 0, bottom, alignItems: 'center' }}
     >
       <View
+        pointerEvents="box-none"
         style={{
           width: '100%',
           maxWidth: MAX_CONTENT_WIDTH + H_MARGIN * 2,
           paddingHorizontal: H_MARGIN,
-          // El radio va también acá (no solo en `GlassSurface`): en web,
-          // `shadow*`/`elevation` se traducen a un box-shadow CSS sobre ESTE
-          // contenedor, que sin `borderRadius` propio queda cuadrado aunque
-          // la superficie de vidrio de adentro sí esté redondeada.
-          borderRadius: BAR_RADIUS,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.22,
-          shadowRadius: 20,
-          elevation: 10,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
         }}
       >
-        <GlassSurface radius={BAR_RADIUS}>
-          <SlidingRow state={state} navigation={navigation} colors={colors} />
-        </GlassSurface>
+        <View
+          style={{
+            flex: 1,
+            // El radio va también acá (no solo en `GlassSurface`): en web,
+            // `shadow*`/`elevation` se traducen a un box-shadow CSS sobre ESTE
+            // contenedor, que sin `borderRadius` propio queda cuadrado aunque
+            // la superficie de vidrio de adentro sí esté redondeada.
+            borderRadius: BAR_RADIUS,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.22,
+            shadowRadius: 20,
+            elevation: 10,
+          }}
+        >
+          <GlassSurface radius={BAR_RADIUS}>
+            <SlidingRow state={state} navigation={navigation} colors={colors} />
+          </GlassSurface>
+        </View>
+        <AddTransactionFab />
       </View>
     </View>
   );
@@ -173,7 +185,7 @@ function SlidingRow({
         alignItems: 'center',
         justifyContent: 'space-between',
         height: BAR_HEIGHT,
-        paddingHorizontal: 10,
+        paddingHorizontal: 8,
       }}
     >
       <Animated.View pointerEvents="none" style={pillStyle} />
@@ -252,7 +264,7 @@ function TabBarButton({
             alignItems: 'center',
             gap: 7,
             height: PILL_HEIGHT,
-            paddingHorizontal: focused ? 15 : 11,
+            paddingHorizontal: focused ? 13 : 9,
           },
           scaleStyle,
         ]}

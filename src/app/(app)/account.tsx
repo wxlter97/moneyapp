@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useMyPlan } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { SignOutButton } from '@/components/SignOutButton';
 import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -75,7 +76,7 @@ export default function AccountScreen() {
                 className="h-16 w-16 items-center justify-center rounded-full"
                 style={{ backgroundColor: colors.primary }}
               >
-                <Text className="text-lg text-white" style={{ fontFamily: fonts.bold }}>
+                <Text className="text-primary-fg text-lg" style={{ fontFamily: fonts.bold }}>
                   {initials}
                 </Text>
               </View>
@@ -130,7 +131,7 @@ export default function AccountScreen() {
               className="h-10 w-10 items-center justify-center rounded-full"
               style={{ backgroundColor: isPaid ? colors.primary : colors.surface2 }}
             >
-              <Icon name="star" size={16} color={isPaid ? '#FFFFFF' : colors.textMuted} />
+              <Icon name="star" size={16} color={isPaid ? colors.primaryFg : colors.textMuted} />
             </View>
             <View className="flex-1">
               <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
@@ -180,6 +181,8 @@ export default function AccountScreen() {
             </View>
           )}
         </Card>
+
+        <SignOutButton />
 
         <Card title="Zona de peligro">
           <Text className="text-text-muted mb-3 text-sm leading-5">

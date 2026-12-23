@@ -301,7 +301,7 @@ export default function ProScreen() {
       <ScrollView contentContainerClassName="gap-4 py-2">
         {myPlan.isLoading ? (
           <LoadingState />
-        ) : myPlan.isError ? (
+        ) : myPlan.isLoadingError ? (
           <ErrorState error={myPlan.error} onRetry={() => myPlan.refetch()} />
         ) : (
           <>
@@ -311,7 +311,7 @@ export default function ProScreen() {
                   className="h-10 w-10 items-center justify-center rounded-full"
                   style={{ backgroundColor: isPaid ? colors.primary : colors.surface2 }}
                 >
-                  <Icon name="star" size={18} color={isPaid ? '#FFFFFF' : colors.textMuted} />
+                  <Icon name="star" size={18} color={isPaid ? colors.primaryFg : colors.textMuted} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-text text-base" style={{ fontFamily: fonts.bold }}>

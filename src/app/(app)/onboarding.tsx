@@ -143,7 +143,7 @@ export default function OnboardingScreen() {
           className="h-16 w-16 items-center justify-center rounded-2xl"
           style={{ backgroundColor: colors.primary }}
         >
-          <Icon name={current.icon} size={28} color="#FFFFFF" />
+          <Icon name={current.icon} size={28} color={colors.primaryFg} />
         </View>
         <Text className="text-text text-center text-xl" style={{ fontFamily: fonts.bold }}>
           {current.title}

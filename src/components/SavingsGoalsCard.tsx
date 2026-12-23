@@ -32,8 +32,11 @@ export function SavingsGoalsCard({
   from: ISODate;
   to: ISODate;
 }) {
+  const both = rows.length > 0 && plans.length > 0;
   return (
     <Card title="Ahorro">
+      {/* Una categoría y una cartera se pueden llamar igual («Ahorro»). */}
+      {both ? <GroupLabel text="Por categoría" /> : null}
       {rows.map((row, i) => (
         <View key={row.category}>
           {i > 0 ? <View className="h-px bg-border/30" /> : null}
@@ -49,13 +52,20 @@ export function SavingsGoalsCard({
           </Pressable>
         </View>
       ))}
+      {both ? <GroupLabel text="Por cartera" /> : null}
       {plans.map((plan, i) => (
         <View key={plan.wallet}>
-          {i > 0 || rows.length > 0 ? <View className="h-px bg-border/30" /> : null}
+          {i > 0 ? <View className="h-px bg-border/30" /> : null}
           <PlanRow plan={plan} />
         </View>
       ))}
     </Card>
+  );
+}
+
+function GroupLabel({ text }: { text: string }) {
+  return (
+    <Text className="text-text-muted pt-2 text-[11px] uppercase tracking-wide">{text}</Text>
   );
 }
 

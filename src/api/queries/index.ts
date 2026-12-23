@@ -2,6 +2,7 @@
  * Hooks de React Query por recurso. Todos leen el workspace activo del store
  * y se deshabilitan si aún no hay uno seleccionado.
  */
+import type { PickedUpload } from '@/lib/export';
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -1260,7 +1261,7 @@ export function useImportTemplate() {
 export function useImportTransactionsXlsx() {
   const invalidate = useInvalidateWorkspace();
   return useMutation({
-    mutationFn: (file: File) => res.transactions.importXlsx(file),
+    mutationFn: (file: PickedUpload) => res.transactions.importXlsx(file),
     onSuccess: invalidate,
   });
 }

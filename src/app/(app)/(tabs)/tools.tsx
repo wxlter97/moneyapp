@@ -5,6 +5,7 @@ import { useColorScheme } from 'nativewind';
 
 import { AccentColorPicker } from '@/components/AccentColorPicker';
 import { InstallAppCard } from '@/components/InstallAppCard';
+import { SignOutButton } from '@/components/SignOutButton';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -131,7 +132,7 @@ export default function ToolsScreen() {
                   >
                     {group.label}
                   </Text>
-                  <Text className="text-text-muted mt-0.5 text-xs" numberOfLines={1}>
+                  <Text className="text-text-muted mt-0.5 text-xs" numberOfLines={2}>
                     {group.hint}
                   </Text>
                 </Pressable>
@@ -168,6 +169,8 @@ export default function ToolsScreen() {
             </View>
           ) : null}
         </Card>
+
+        <SignOutButton />
 
         <Text className="text-text-muted self-center text-xs">Versión {version}</Text>
       </ScrollView>

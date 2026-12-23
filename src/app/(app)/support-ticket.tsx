@@ -67,7 +67,7 @@ export default function SupportTicketScreen() {
     }
   }
 
-  if (ticketQ.isError) {
+  if (ticketQ.isLoadingError) {
     return (
       <Screen edges={['top', 'bottom']} variant="drawer">
         <ModalHeader title="Reporte" />

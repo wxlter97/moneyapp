@@ -67,16 +67,17 @@ import {
   filtersToParams,
   matchesFilters,
 } from '@/lib/transactionFilters';
+import { useIsDesktop } from '@/lib/responsive';
 import { useCurrentMonth } from '@/lib/useCurrentMonth';
 import { useWorkspaceStore } from '@/store/workspace';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 
 export default function OverviewScreen() {
-  const colors = useColors();
   const tab = useUIStore((s) => s.overviewTab);
   const setTab = useUIStore((s) => s.setOverviewTab);
   const hideAmounts = useUIStore((s) => s.hideAmounts);
+  const isDesktop = useIsDesktop();
   const [month, setMonth] = useCurrentMonth();
 
   // `?month=YYYY-MM` (p. ej. "Ver movimientos del mes" del resumen mensual,
@@ -206,7 +207,7 @@ export default function OverviewScreen() {
         <ResumenTab currency={currency} />
       )}
 
-      <AddTransactionFab />
+      {isDesktop ? <AddTransactionFab floating /> : null}
     </View>
   );
 }
@@ -281,7 +282,7 @@ function ResumenTab({ currency }: { currency: string }) {
       </ScrollView>
     );
   }
-  if (summary.isError)
+  if (summary.isLoadingError)
     return <ErrorState error={summary.error} onRetry={summary.refetch} />;
 
   const budgetTotals = budget.data?.totals;
@@ -511,7 +512,7 @@ function ResumenSkeleton() {
 function StreakCard() {
   const colors = useColors();
   const summary = useGamificationSummary();
-  if (summary.isLoading || summary.isError || !summary.data) return null;
+  if (summary.isLoading || summary.isLoadingError || !summary.data) return null;
 
   const { current_streak, badges } = summary.data;
   const earnedCount = badges.filter((b) => b.earned).length;
@@ -1045,7 +1046,7 @@ export function ListaTab({
 
       {txQuery.isLoading ? (
         <LoadingState />
-      ) : txQuery.isError ? (
+      ) : txQuery.isLoadingError ? (
         <ErrorState error={txQuery.error} onRetry={txQuery.refetch} />
       ) : allItems.length === 0 ? (
         searching ? (
@@ -1170,7 +1171,7 @@ function CalendarTab({ currency }: { currency: string }) {
 
       {loading ? (
         <LoadingState />
-      ) : txQuery.isError ? (
+      ) : txQuery.isLoadingError ? (
         <ErrorState error={txQuery.error} onRetry={txQuery.refetch} />
       ) : (
         <>

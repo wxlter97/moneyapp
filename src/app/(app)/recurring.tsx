@@ -64,7 +64,7 @@ export default function RecurringScreen() {
 
         {q.isLoading ? (
           <LoadingState />
-        ) : q.isError ? (
+        ) : q.isLoadingError ? (
           <ErrorState error={q.error} onRetry={q.refetch} />
         ) : items.length === 0 ? (
           <EmptyState
@@ -107,9 +107,9 @@ export default function RecurringScreen() {
                       {r.is_active ? '' : ' · pausado'}
                     </Text>
                     <Text className="text-text-muted text-xs" numberOfLines={1}>
-                      {RECURRENCE_LABEL[r.frequency]} ·{' '}
-                      {isTransfer ? `${wallet?.name ?? '—'} → ${toWallet?.name ?? '—'}` : (wallet?.name ?? '—')} ·
-                      próx. {formatShortDate(r.next_due_date)}
+                      {/* La fecha va primero: es lo que se cortaba y lo que más importa. */}
+                      {formatShortDate(r.next_due_date)} · {RECURRENCE_LABEL[r.frequency]} ·{' '}
+                      {isTransfer ? `${wallet?.name ?? '—'} → ${toWallet?.name ?? '—'}` : (wallet?.name ?? '—')}
                     </Text>
                   </View>
                   <Money value={r.amount} currency={wallet?.currency ?? 'USD'} className="text-sm font-semibold" />
@@ -141,7 +141,7 @@ function RecurringSuggestions() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const suggestions = q.data ?? [];
-  if (q.isLoading || q.isError || suggestions.length === 0) return null;
+  if (q.isLoading || q.isLoadingError || suggestions.length === 0) return null;
 
   async function accept(s: RecurringSuggestion) {
     const key = suggestionKey(s);

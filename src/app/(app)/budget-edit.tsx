@@ -202,7 +202,7 @@ export default function BudgetEditScreen() {
       <View className="flex-1">
         {loading ? (
           <LoadingState />
-        ) : categoriesQ.isError || budgetsQ.isError ? (
+        ) : categoriesQ.isLoadingError || budgetsQ.isLoadingError ? (
           // Sin esto, un error de carga mostraba el editor vacío: guardar ahí
           // dejaba todos los montos en cero.
           <ErrorState

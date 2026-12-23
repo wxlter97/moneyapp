@@ -38,12 +38,12 @@ export default function LoyaltyScreen() {
       <ScrollView contentContainerClassName="gap-4 py-2" refreshControl={refresh}>
         {summary.isLoading ? (
           <LoadingState />
-        ) : summary.isError ? (
+        ) : summary.isLoadingError ? (
           <ErrorState error={summary.error} onRetry={summary.refetch} />
         ) : wallets.length === 0 ? (
           <EmptyState
             title="Todavía no tenés tarjetas con recompensas"
-            hint="Asígnale un producto a una tarjeta (Carteras → esa tarjeta → Recompensas) para empezar a acumular."
+            hint="Asignale un producto a una tarjeta (Carteras → esa tarjeta → Recompensas) para empezar a acumular."
           />
         ) : (
           <>

@@ -34,7 +34,7 @@ export default function AchievementsScreen() {
       <ScrollView contentContainerClassName="gap-3 py-2" refreshControl={refresh}>
         {summary.isLoading ? (
           <LoadingState />
-        ) : summary.isError ? (
+        ) : summary.isLoadingError ? (
           <ErrorState error={summary.error} onRetry={summary.refetch} />
         ) : summary.data ? (
           <>

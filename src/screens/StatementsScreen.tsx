@@ -40,7 +40,7 @@ export default function StatementsScreen() {
       >
         {q.isLoading ? (
           <LoadingState />
-        ) : q.isError ? (
+        ) : q.isLoadingError ? (
           <ErrorState error={q.error} onRetry={q.refetch} />
         ) : cards.length === 0 ? (
           <EmptyState
@@ -95,7 +95,7 @@ function StatementRow({
         </Text>
         {s.available != null ? (
           <Text className="text-text-muted text-[11px]" numberOfLines={1}>
-            <Money value={s.available} currency={s.currency} tone="muted" /> disponible
+            Libre: <Money value={s.available} currency={s.currency} tone="muted" />
           </Text>
         ) : null}
       </View>
@@ -103,7 +103,7 @@ function StatementRow({
         {pay.amount != null ? (
           <Money value={pay.amount} currency={s.currency} tone="expense" className="text-sm font-semibold" />
         ) : null}
-        <Text className="text-[11px]" style={{ color: labelColor, fontFamily: pay.amount == null ? fonts.semibold : undefined }}>
+        <Text className="text-[11px]" style={[{ color: labelColor }, pay.amount == null && { fontFamily: fonts.semibold }]}>
           {pay.label}
         </Text>
         {hasExtraPayoff(s.guidance) ? (

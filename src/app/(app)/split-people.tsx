@@ -231,7 +231,7 @@ export default function SplitPeopleScreen() {
     }
   }
 
-  if (txnQ.isError || peopleQ.isError) {
+  if (txnQ.isLoadingError || peopleQ.isLoadingError) {
     return (
       <Screen edges={['top', 'bottom']} variant="drawer">
         <ModalHeader title="Dividir entre personas" />

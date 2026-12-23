@@ -197,7 +197,7 @@ export default function NotificationsScreen() {
 
         {prefsQ.isLoading ? (
           <LoadingState />
-        ) : prefsQ.isError ? (
+        ) : prefsQ.isLoadingError ? (
           <ErrorState error={prefsQ.error} onRetry={prefsQ.refetch} />
         ) : prefs ? (
           <>
