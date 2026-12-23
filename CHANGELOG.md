@@ -8,6 +8,19 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.17.1] - 2026-12-23
+
+### Agregado
+- `npm run iphone` instala una versión de prueba de la app nativa en un iPhone con una cuenta gratuita de Apple. Dura 7 días y no incluye notificaciones push.
+
+### Corregido
+- App nativa: se cerraba al abrir en iOS 27.
+- App nativa: el modo oscuro no cambiaba los colores y algunos textos no se leían.
+- App nativa: Face ID se pide solo al volver a la app, sin tocar «Reintentar Face ID».
+- App nativa: el bloqueo también tapa las ventanas abiertas, y el contenido se oculta en el selector de apps.
+- App nativa: la pestaña activa no se veía resaltada.
+- Herramientas: el título quedaba debajo de la hora del iPhone. Ahora usa el mismo encabezado que las demás pestañas.
+
 ## [1.17.0] - 2026-12-22
 
 Requiere el backend 1.16.0.

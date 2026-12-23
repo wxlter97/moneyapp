@@ -16,7 +16,7 @@ module.exports = {
     extend: {
       colors: {
         // Tokens semánticos. Los valores viven en global.css como CSS vars
-        // (tema claro en :root, oscuro en :root.dark). `<alpha-value>` permite
+        // (tema claro en :root, oscuro en .dark:root). `<alpha-value>` permite
         // usar `bg-border/60`, etc.
         bg: 'rgb(var(--color-bg) / <alpha-value>)',
         surface: 'rgb(var(--color-surface) / <alpha-value>)',

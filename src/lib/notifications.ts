@@ -56,6 +56,15 @@ export async function registerForPushNotificationsAsync(): Promise<RegisteredDev
   }
   if (!Device.isDevice) return null; // simulador/emulador: no hay push real
 
+  // Antes de pedir permiso: sin proyecto no habría token que registrar.
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
+  if (!projectId) {
+    console.warn(
+      '[notifications] Falta extra.eas.projectId en app.json — corré `eas init` para habilitar los push.',
+    );
+    return null;
+  }
+
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'default',
@@ -70,14 +79,6 @@ export async function registerForPushNotificationsAsync(): Promise<RegisteredDev
     granted = requested.granted;
   }
   if (!granted) return null;
-
-  const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
-  if (!projectId) {
-    console.warn(
-      '[notifications] Falta extra.eas.projectId en app.json — corré `eas init` para habilitar los push.',
-    );
-    return null;
-  }
 
   try {
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });

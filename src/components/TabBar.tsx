@@ -133,6 +133,9 @@ function SlidingRow({
   const [rects, setRects] = useState<Record<number, Rect>>({});
   const pillX = useSharedValue(0);
   const pillW = useSharedValue(0);
+  // Un ref no sirve dentro del estilo animado: en nativo ese código corre en otro hilo
+  // con una copia del valor inicial, y la píldora no aparecía nunca.
+  const pillOpacity = useSharedValue(0);
   const measuredOnce = useRef(false);
 
   const activeRect = rects[state.index];
@@ -143,6 +146,7 @@ function SlidingRow({
       // no, la píldora "vuela" desde la esquina apenas se abre la pantalla.
       pillX.value = activeRect.x;
       pillW.value = activeRect.width;
+      pillOpacity.value = 1;
       measuredOnce.current = true;
       return;
     }
@@ -159,7 +163,7 @@ function SlidingRow({
     height: PILL_HEIGHT,
     borderRadius: PILL_RADIUS,
     backgroundColor: colors.primary,
-    opacity: measuredOnce.current ? 1 : 0,
+    opacity: pillOpacity.value,
   }));
 
   return (

@@ -37,7 +37,7 @@ select,
     --color-text-muted: 99 98 91;
     /* Faro oscurecido en claro -- ver theme/accents.ts (acento wxlter.):
        Faro puro (255 219 0) como color de TEXTO sobre Papel no pasa
-       contraste. Oscuro sigue con Faro puro, ver :root.dark abajo. */
+       contraste. Oscuro sigue con Faro puro, ver .dark:root abajo. */
     --color-primary: 122 92 0;
     --color-primary-fg: 255 255 255;
     --color-income: 31 122 64;
@@ -45,7 +45,9 @@ select,
     --color-warning: 180 99 26;
   }
 
-  :root.dark {
+  /* `.dark:root` y no `:root.dark`: para la web es lo mismo, pero NativeWind sólo
+     reconoce el primero al compilar a nativo (el otro lo ignora sin avisar). */
+  .dark:root {
     /* Tema oscuro (por defecto, dark-first). Misma base Tinta/Papel. */
     --color-bg: 17 17 17;
     --color-surface: 23 23 23;

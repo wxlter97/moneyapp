@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import * as Google from 'expo-auth-session/providers/google';
 
 import { errorMessage } from '@/api/errors';
@@ -8,7 +8,10 @@ import { useAuthStore } from '@/store/auth';
 import { Button } from './ui/Button';
 
 const { iosClientId, androidClientId, webClientId } = config.google;
-const GOOGLE_CONFIGURED = Boolean(iosClientId || androidClientId || webClientId);
+// El de ESTA plataforma: expo-auth-session lanza un error si falta, aunque haya otros.
+const GOOGLE_CONFIGURED = Boolean(
+  Platform.select({ ios: iosClientId, android: androidClientId, default: webClientId }),
+);
 
 interface GoogleSignInButtonProps {
   /** 'login' (default): crea cuenta o entra a una ya vinculada, desde
@@ -19,12 +22,16 @@ interface GoogleSignInButtonProps {
 }
 
 /**
- * "Continuar con Google" (Capa 4). Sin client IDs configurados (variables
+ * "Continuar con Google" (Capa 4). Sin el client ID de la plataforma (variables
  * `EXPO_PUBLIC_GOOGLE_*_CLIENT_ID`) el botón ni se muestra -- no tiene
  * sentido ofrecer un login que no puede completar el flujo OAuth real.
  * En la web, la ventana de Google se cierra desde `lib/authPopup.ts`.
  */
-export function GoogleSignInButton({ mode = 'login', onLinked }: GoogleSignInButtonProps) {
+export function GoogleSignInButton(props: GoogleSignInButtonProps) {
+  return GOOGLE_CONFIGURED ? <ConfiguredButton {...props} /> : null;
+}
+
+function ConfiguredButton({ mode = 'login', onLinked }: GoogleSignInButtonProps) {
   const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
   const linkGoogleAccount = useAuthStore((s) => s.linkGoogleAccount);
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
@@ -69,8 +76,6 @@ export function GoogleSignInButton({ mode = 'login', onLinked }: GoogleSignInBut
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [response]);
-
-  if (!GOOGLE_CONFIGURED) return null;
 
   return (
     <View className="gap-2">
