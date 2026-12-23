@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { AppState, View, type AppStateStatus } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AppState, Keyboard, Platform, View } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
 
 import { LockScreen } from './LockScreen';
 import { isBiometricAvailable } from '@/lib/security/biometrics';
 import { useSecurityStore } from '@/store/security';
+
+/** En iOS las hojas modales nativas se dibujan por encima del árbol de React: sin
+ * esto, una abierta quedaba a la vista (y usable) sobre el bloqueo. */
+function OnTop({ children }: { children: ReactNode }) {
+  return Platform.OS === 'ios' ? <FullWindowOverlay>{children}</FullWindowOverlay> : children;
+}
 
 /**
  * Envuelve el contenido autenticado y lo tapa con `LockScreen` cuando hace
@@ -11,12 +18,15 @@ import { useSecurityStore } from '@/store/security';
  * seguridad esté hidratado antes de montar esto, así el estado inicial de
  * `locked` puede leerse directo del store sin arriesgar un flash de
  * contenido sin bloquear mientras carga.
+ *
+ * Se bloquea al pasar a segundo plano. `inactive` (selector de apps, un permiso
+ * del sistema, el propio Face ID) sólo tapa el contenido mientras dura.
  */
-export function AppLockGate({ children }: { children: React.ReactNode }) {
+export function AppLockGate({ children }: { children: ReactNode }) {
   const enabled = useSecurityStore((s) => s.enabled);
   const [locked, setLocked] = useState(enabled);
+  const [covered, setCovered] = useState(false);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
-  const appState = useRef<AppStateStatus>(AppState.currentState);
 
   useEffect(() => {
     isBiometricAvailable().then(setBiometricAvailable);
@@ -24,12 +34,14 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
-      const wasActive = appState.current === 'active';
-      const stillEnabled = useSecurityStore.getState().enabled;
-      if (wasActive && next !== 'active' && stillEnabled) {
+      const on = useSecurityStore.getState().enabled;
+      setCovered(on && next !== 'active');
+      // Face ID se puede activar o quitar en Ajustes con la app abierta.
+      if (on && next === 'active') void isBiometricAvailable().then(setBiometricAvailable);
+      if (on && next === 'background') {
+        Keyboard.dismiss();
         setLocked(true);
       }
-      appState.current = next;
     });
     return () => sub.remove();
   }, []);
@@ -38,7 +50,13 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
     <View style={{ flex: 1 }}>
       {children}
       {locked ? (
-        <LockScreen biometricAvailable={biometricAvailable} onUnlock={() => setLocked(false)} />
+        <OnTop>
+          <LockScreen biometricAvailable={biometricAvailable} onUnlock={() => setLocked(false)} />
+        </OnTop>
+      ) : covered ? (
+        <OnTop>
+          <View testID="privacy-cover" className="bg-bg absolute inset-0 z-50" />
+        </OnTop>
       ) : null}
     </View>
   );

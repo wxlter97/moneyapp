@@ -5,7 +5,7 @@ import { useColorScheme } from 'nativewind';
 
 import { AccentColorPicker } from '@/components/AccentColorPicker';
 import { InstallAppCard } from '@/components/InstallAppCard';
-import { ScreenHeader } from '@/components/ScreenHeader';
+import { SectionHeader } from '@/components/SectionHeader';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Segmented } from '@/components/ui/Segmented';
@@ -83,9 +83,8 @@ export default function ToolsScreen() {
 
   return (
     <View className="flex-1 bg-bg">
-      <ScrollView contentContainerClassName="px-4 pb-32 self-center w-full max-w-[560px] gap-4">
-        <ScreenHeader title="Herramientas" />
-
+      <SectionHeader title="Herramientas" />
+      <ScrollView contentContainerClassName="px-4 pt-4 pb-32 self-center w-full max-w-[560px] gap-4">
         <InstallAppCard />
 
         {/* Se usa seguido y estaba a 3 toques (Organización → Compras a plazo). */}

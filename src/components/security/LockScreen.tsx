@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
 
 import { PinDots } from './PinDots';
 import { PinPad } from './PinPad';
@@ -30,26 +30,40 @@ export function LockScreen({ onUnlock, biometricAvailable }: LockScreenProps) {
 
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [checkingBiometric, setCheckingBiometric] = useState(biometricAvailable && biometricEnabled);
+  const [checkingBiometric, setCheckingBiometric] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  // El padre pasa una función nueva en cada render; no debe volver a pedir Face ID.
+  const unlock = useRef(onUnlock);
+  useEffect(() => {
+    unlock.current = onUnlock;
+  });
 
   const tryBiometric = useCallback(async () => {
     setCheckingBiometric(true);
     setError(null);
     const ok = await authenticateWithBiometrics();
     setCheckingBiometric(false);
-    if (ok) onUnlock();
-  }, [onUnlock]);
-
-  useEffect(() => {
-    // Lanzar el diálogo biométrico al montar es un efecto de verdad (habla con el
-    // sistema): `tryBiometric` marca «verificando» al empezar.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (biometricAvailable && biometricEnabled) tryBiometric();
-    // sólo al montar: cada reaparición de LockScreen es un montaje nuevo
-    // (ver AppLockGate), así que esto ya cubre cada bloqueo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (ok) unlock.current();
   }, []);
+
+  // Pide Face ID solo, una vez por cada vuelta a la app. iOS lo rechaza si la app
+  // todavía no está activa, y la pantalla se monta justo al salir de ella.
+  const asked = useRef(false);
+  useEffect(() => {
+    function ask() {
+      if (asked.current || AppState.currentState !== 'active') return;
+      if (!biometricAvailable || !biometricEnabled) return;
+      asked.current = true;
+      void tryBiometric();
+    }
+    ask();
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'background') asked.current = false;
+      else if (next === 'active') ask();
+    });
+    return () => sub.remove();
+  }, [biometricAvailable, biometricEnabled, tryBiometric]);
 
   async function onDigit(d: string) {
     if (pin.length >= PIN_LENGTH) return;
