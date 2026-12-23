@@ -1,6 +1,5 @@
-import { useUIStore } from '@/store/ui';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import {
@@ -26,6 +25,8 @@ import { ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
 import { todayISO } from '@/lib/date';
 import { toNumber } from '@/lib/money';
+import { useUIStore } from '@/store/ui';
+import { useColors } from '@/theme';
 
 type OpenRow = 'category' | 'wallet' | null;
 
@@ -36,6 +37,7 @@ type OpenRow = 'category' | 'wallet' | null;
  */
 export default function ConfirmImportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const colors = useColors();
   const logQ = useEmailImportLog(id);
   const walletsQ = useWallets();
   const hideAmounts = useUIStore((s) => s.hideAmounts);
@@ -49,6 +51,8 @@ export default function ConfirmImportScreen() {
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayISO());
   const [description, setDescription] = useState('');
+  const [remember, setRemember] = useState(false);
+  const [ruleMerchant, setRuleMerchant] = useState('');
   const [openRow, setOpenRow] = useState<OpenRow>(null);
   const [prefilled, setPrefilled] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -65,6 +69,7 @@ export default function ConfirmImportScreen() {
     setDescription(log.extracted_merchant || log.raw_email_subject || '');
     // Adivinada por comercio (ver `suggested_category` en el backend) --
     // igual la puede cambiar antes de confirmar, esto solo ahorra el toque.
+    setRuleMerchant(log.extracted_merchant);
     if (log.suggested_category) setCategoryId(log.suggested_category);
     setPrefilled(true);
   }
@@ -88,6 +93,7 @@ export default function ConfirmImportScreen() {
           amount: amountNum.toFixed(2),
           date,
           description: description.trim(),
+          ...(remember && ruleMerchant.trim() && { rule_merchant: ruleMerchant.trim() }),
         },
       });
       haptics.success();
@@ -161,7 +167,9 @@ export default function ConfirmImportScreen() {
             />
             {log?.suggested_category_name && categoryId === log.suggested_category ? (
               <Text className="text-text-muted text-xs">
-                Sugerida por compras anteriores en &quot;{log.extracted_merchant}&quot;
+                {log.suggested_by === 'rule'
+                  ? 'Por tu regla para este comercio'
+                  : `Sugerida por compras anteriores en "${log.extracted_merchant}"`}
               </Text>
             ) : null}
 
@@ -179,6 +187,43 @@ export default function ConfirmImportScreen() {
               error={fields.wallet}
             />
           </View>
+
+          {/* Si ya la puso la regla, no hay nada que recordar. */}
+          {log?.extracted_merchant &&
+          categoryId &&
+          !(log.suggested_by === 'rule' && categoryId === log.suggested_category) ? (
+            <View className="gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
+              <View className="flex-row items-center justify-between gap-3">
+                <Text className="text-text min-w-0 flex-1 text-sm">
+                  Usar siempre {categoriesQ.data?.find((c) => c.id === categoryId)?.name} para este comercio
+                </Text>
+                <Switch
+                  value={remember}
+                  onValueChange={(v) => {
+                    haptics.selection();
+                    setRemember(v);
+                  }}
+                  accessibilityLabel="Usar siempre esta categoría para este comercio"
+                  trackColor={{ true: colors.primary, false: colors.surface2 }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+              {remember ? (
+                <View className="gap-1">
+                  <TextField
+                    label="Si el comercio dice"
+                    value={ruleMerchant}
+                    onChangeText={setRuleMerchant}
+                    maxLength={100}
+                    error={fields.rule_merchant}
+                  />
+                  <Text className="text-text-muted text-xs">
+                    Quita lo que cambie de una compra a otra, como el número de sucursal.
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
 
           <TextField
             label="Monto"

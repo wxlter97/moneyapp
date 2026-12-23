@@ -97,6 +97,12 @@ export const TOOL_GROUPS: ToolGroup[] = [
         onPress: () => router.push('/tags'),
       },
       {
+        icon: 'filter',
+        label: 'Reglas por comercio',
+        hint: 'A qué categoría va siempre cada uno',
+        onPress: () => router.push('/merchant-rules'),
+      },
+      {
         icon: 'repeat',
         label: 'Recurrentes',
         hint: 'Gastos e ingresos fijos',

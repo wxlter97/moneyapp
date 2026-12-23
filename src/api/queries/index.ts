@@ -19,6 +19,7 @@ import type {
   CategoryBudgetInput,
   CategoryInput,
   ConfirmEmailImportInput,
+  MerchantRuleInput,
   CreditCardStatementSummary,
   EmailImportStatus,
   ISODate,
@@ -978,6 +979,34 @@ export function useDeleteTag() {
   });
 }
 
+// --- reglas por comercio ---------------------------------------------
+export function useMerchantRules() {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).merchantRules(),
+    queryFn: res.merchantRules.list,
+    enabled: !!ws,
+  });
+}
+
+/** Sin `id` crea; con `id` edita. */
+export function useSaveMerchantRule() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: MerchantRuleInput }) =>
+      id ? res.merchantRules.update(id, input) : res.merchantRules.create(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteMerchantRule() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({
+    mutationFn: (id: string) => res.merchantRules.remove(id),
+    onSuccess: invalidate,
+  });
+}
+
 // --- transacciones ---------------------------------------------------
 /** `enabled: false` deja la consulta quieta (sin pedir nada) -- para una pantalla que
  * alterna entre dos modos y sólo necesita una de las listas a la vez. */
@@ -1425,6 +1454,14 @@ export function useConfirmEmailImport() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: ConfirmEmailImportInput }) =>
       res.emailImportLogs.confirm(id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useConfirmManyImports() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({
+    mutationFn: (items: { id: string; category: string }[]) => res.emailImportLogs.confirmMany(items),
     onSuccess: invalidate,
   });
 }

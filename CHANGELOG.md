@@ -8,6 +8,14 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.17.0] - 2026-12-22
+
+Requiere el backend 1.16.0.
+
+### Agregado
+- Importaciones: las que no tienen nada que revisar salen juntas en «Listas para confirmar» y se confirman de un toque. Las demás dicen qué les falta, o si parecen repetidas.
+- Reglas por comercio (Herramientas → Organización): «Uber siempre va a Transporte». También se crean al confirmar un correo, con «Usar siempre esta categoría para este comercio».
+
 ## [1.16.0] - 2026-12-22
 
 Requiere el backend 1.15.0.

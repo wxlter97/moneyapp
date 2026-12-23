@@ -6,11 +6,15 @@ import * as Clipboard from 'expo-clipboard';
 import {
   useClearFailedEmailImports,
   useEmailImportLogs,
+  useHasFeature,
+  useModuleDisabled,
   useRejectEmailImport,
   useRotateInboundToken,
+  useWallets,
 } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
 import type { EmailImportLog, EmailImportStatus } from '@/api/types';
+import { ReadyImportsCard } from '@/components/ReadyImportsCard';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -34,6 +38,13 @@ const STATUS_LABEL: Record<EmailImportStatus, string> = {
   auto_handled: 'Resuelto automático',
 };
 
+const REVIEW_REASON: Record<NonNullable<EmailImportLog['needs_review']>, string> = {
+  data: 'Falta el monto o la fecha.',
+  wallet: 'Falta elegir la cartera.',
+  category: 'Falta confirmar la categoría.',
+  duplicate: 'Parece repetida: ya hay una igual en esas fechas.',
+};
+
 /**
  * Bandeja de revisión de correos bancarios: el pipeline de ingestión ya deja
  * cada correo parseado como candidata (`EmailImportLog`); acá se aprueba
@@ -48,11 +59,24 @@ export default function ImportsScreen() {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
 
+  const walletsQ = useWallets();
+  const [oneByOne, setOneByOne] = useState(false);
+  const [result, setResult] = useState<{ confirmed: number; skipped: number } | null>(null);
+  // Sin el plan o con el módulo apagado, confirmar explica por qué no se puede: va
+  // por la pantalla de cada una.
+  const canConfirm = useHasFeature('import_email') !== false;
+  const disabledMessage = useModuleDisabled('email_import');
+
   const activeWorkspace = useWorkspaceStore((s) =>
     s.workspaces.find((w) => w.id === s.activeId),
   );
 
   const items = q.data ?? [];
+  const ready =
+    showAll || oneByOne || !canConfirm || disabledMessage
+      ? []
+      : items.filter((l) => l.status === 'pending' && l.needs_review === null && l.suggested_category);
+  const rest = items.filter((l) => !ready.includes(l));
   const failedCount = items.filter((log) => log.status === 'failed').length;
   const refresh = usePullRefresh(q.isFetching && !q.isLoading, () => q.refetch());
 
@@ -133,6 +157,17 @@ export default function ImportsScreen() {
           </View>
         ) : null}
 
+        {result ? (
+          <View className="rounded-2xl bg-surface-2 px-4 py-3">
+            <Text className="text-text text-sm">
+              {result.confirmed === 1 ? '1 confirmada.' : `${result.confirmed} confirmadas.`}
+              {result.skipped > 0
+                ? ` ${result.skipped === 1 ? '1 quedó' : `${result.skipped} quedaron`} por revisar: puede estar repetida.`
+                : ''}
+            </Text>
+          </View>
+        ) : null}
+
         {q.isLoading ? (
           <LoadingState />
         ) : q.isError ? (
@@ -147,17 +182,36 @@ export default function ImportsScreen() {
             }
           />
         ) : (
-          items.map((log) => (
-            <ImportCard
-              key={log.id}
-              log={log}
-              confirming={rejectingId === log.id}
-              onAskReject={() => setRejectingId(log.id)}
-              onCancelReject={() => setRejectingId(null)}
-              onReject={() => onReject(log.id)}
-              rejecting={reject.isPending && rejectingId === log.id}
-            />
-          ))
+          <>
+            {ready.length > 0 ? (
+              <ReadyImportsCard
+                logs={ready}
+                wallets={walletsQ.data ?? []}
+                onReviewOneByOne={() => {
+                  haptics.tap();
+                  setOneByOne(true);
+                }}
+                onDone={setResult}
+              />
+            ) : null}
+            {ready.length > 0 && rest.length > 0 ? (
+              <Text className="text-text-muted mt-1 text-xs font-semibold uppercase tracking-wide">
+                Por revisar
+              </Text>
+            ) : null}
+            {rest.map((log) => (
+              <ImportCard
+                key={log.id}
+                log={log}
+                currency={walletsQ.data?.find((w) => w.id === log.wallet)?.currency}
+                confirming={rejectingId === log.id}
+                onAskReject={() => setRejectingId(log.id)}
+                onCancelReject={() => setRejectingId(null)}
+                onReject={() => onReject(log.id)}
+                rejecting={reject.isPending && rejectingId === log.id}
+              />
+            ))}
+          </>
         )}
       </ScrollView>
     </Screen>
@@ -166,6 +220,7 @@ export default function ImportsScreen() {
 
 function ImportCard({
   log,
+  currency = 'USD',
   confirming,
   onAskReject,
   onCancelReject,
@@ -173,6 +228,7 @@ function ImportCard({
   rejecting,
 }: {
   log: EmailImportLog;
+  currency?: string;
   confirming: boolean;
   onAskReject: () => void;
   onCancelReject: () => void;
@@ -205,13 +261,16 @@ function ImportCard({
               {log.raw_email_subject}
             </Text>
           ) : null}
+          {isPending && log.needs_review ? (
+            <Text className="text-warning mt-1 text-xs">{REVIEW_REASON[log.needs_review]}</Text>
+          ) : null}
           {log.status === 'failed' && log.error_message ? (
             <Text className="text-expense mt-1 text-xs">{log.error_message}</Text>
           ) : null}
         </View>
         <View className="items-end gap-1">
           {log.extracted_amount ? (
-            <Money value={log.extracted_amount} currency="USD" className="text-sm font-semibold" />
+            <Money value={log.extracted_amount} currency={currency} className="text-sm font-semibold" />
           ) : null}
           {!isPending ? (
             <View className="rounded-full bg-surface-2 px-2 py-0.5">
