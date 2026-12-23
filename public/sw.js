@@ -11,8 +11,8 @@
  *  - estáticos con hash (/_expo/, /assets/, fuentes, imágenes): cache-first.
  *  - API y todo lo demás: se deja pasar a la red (no se cachea: es sensible).
  *
- * IMPORTANTE: `CACHE` debe cambiar en cada release (iguala la versión de
- * `package.json`/`app.json`). Si no cambia, el navegador no reinstala este
+ * IMPORTANTE: `CACHE` debe cambiar en cada release: `scripts/pwa-postbuild.js`
+ * le pone la versión de `package.json` al compilar (acá queda un marcador). Si no cambia, el navegador no reinstala este
  * worker (el archivo queda byte-a-byte igual) y sigue sirviendo el
  * `index.html` viejo cacheado -- que apunta a JS/CSS con hash de un build
  * anterior, ya no disponibles tras el siguiente deploy. Eso deja la app en
@@ -20,12 +20,24 @@
  * El revalidate en segundo plano de acá abajo acorta esa ventana: alcanza
  * con reabrir la PWA una vez para que quede lista la versión nueva.
  */
-const CACHE = 'budget-v1.7.1';
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.png'];
+const CACHE = 'budget-vdev';
+const APP_SHELL = ['/manifest.webmanifest', '/favicon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()),
+    caches
+      .open(CACHE)
+      .then(async (cache) => {
+        await cache.addAll(APP_SHELL);
+        // El shell se pide como `/`, nunca como `/index.html`: el hosting redirige
+        // esa ruta a `/`, y el navegador rechaza una respuesta redirigida al navegar
+        // (la primera apertura tras cada versión quedaba en blanco).
+        const shell = await fetch('/', { cache: 'no-cache' });
+        if (!shell.ok || shell.redirected) throw new Error('shell no disponible');
+        await cache.put('/', shell.clone());
+        await cache.put('/index.html', shell);
+      })
+      .then(() => self.skipWaiting()),
   );
 });
 

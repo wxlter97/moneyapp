@@ -22,7 +22,7 @@ import {
   useTransactions,
   useWallets,
 } from '@/api/queries';
-import { useCategoryMap, useWalletMap } from '@/api/queries/lookups';
+import { useAssignableWallets, useCategoryMap, useWalletMap } from '@/api/queries/lookups';
 import type { ScheduledItem } from '@/api/types';
 import { AddTransactionFab } from '@/components/AddTransactionFab';
 import { CalendarGrid, type DayMarker } from '@/components/CalendarGrid';
@@ -34,14 +34,17 @@ import { SubTabs } from '@/components/SubTabs';
 import { FilteredBreakdown } from '@/components/FilteredBreakdown';
 import { SummaryTriple } from '@/components/SummaryTriple';
 import { LoadMoreFooter } from '@/components/ui/LoadMoreFooter';
+import {
+  ActiveFilterChips,
+  TransactionFilterPanel,
+  type FilterScope,
+} from '@/components/TransactionFilterPanel';
 import { TransactionRow } from '@/components/TransactionRow';
-import { AmountInput } from '@/components/ui/AmountInput';
 import { Card } from '@/components/ui/Card';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Money } from '@/components/ui/Money';
 import { usePullRefresh } from '@/components/ui/PullRefresh';
 import { SearchField } from '@/components/ui/SearchField';
-import { Segmented } from '@/components/ui/Segmented';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
@@ -55,6 +58,13 @@ import {
   totalsForCurrency,
   useSwipeDeleteTransactions,
 } from '@/lib/transactions';
+import {
+  activeFilters,
+  amountMatches,
+  EMPTY_FILTERS,
+  filtersToParams,
+  matchesFilters,
+} from '@/lib/transactionFilters';
 import { useWorkspaceStore } from '@/store/workspace';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
@@ -773,8 +783,6 @@ function openScheduledItem(it: ScheduledItem) {
 // ---------------------------------------------------------------------------
 // Lista (movimientos del mes, agrupados por día)
 // ---------------------------------------------------------------------------
-type TypeFilter = 'all' | 'income' | 'expense' | 'transfer';
-
 export function ListaTab({
   month,
   onMonth,
@@ -798,17 +806,26 @@ export function ListaTab({
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 300);
     return () => clearTimeout(t);
   }, [search]);
-  const searching = debouncedSearch.length > 0;
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [scope, setScope] = useState<FilterScope>('month');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // El monto también se teclea: mismo debounce que el buscador.
+  const [debouncedAmount, setDebouncedAmount] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedAmount(filters.amountText), 300);
+    return () => clearTimeout(t);
+  }, [filters.amountText]);
+  const searching = debouncedSearch.length > 0 || scope === 'all';
 
-  // Dos modos. Sin texto: el mes completo, que se baja entero porque sus totales y
-  // sus filtros se calculan acá. Con texto: se busca en TODO el historial, que puede
+  // Dos modos. El mes completo, que se baja entero porque sus totales y sus filtros
+  // se calculan acá. Con texto o con "Todo el historial": TODO el historial, que puede
   // ser enorme -- ahí la lista llega por páginas y los filtros y los totales los
   // resuelve el servidor (ver `searchFilters`), no lo ya cargado.
   const monthQuery = useTransactions(
     { date_after: range.from, date_before: range.to },
     { enabled: !searching },
   );
-  const walletsQuery = useWallets();
+  const { data: assignableWallets } = useAssignableWallets();
   const tagsQuery = useTags();
   const { map: categories } = useCategoryMap();
   const { map: wallets } = useWalletMap();
@@ -825,44 +842,27 @@ export function ListaTab({
     return () => clearTimeout(t);
   }, [searchingForFirstTime, dismissSearchAllHint]);
 
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
-  const [walletFilter, setWalletFilter] = useState<string | null>(null);
-  const [tagFilter, setTagFilter] = useState<string | null>(null);
-  const [amountMin, setAmountMin] = useState('0.00');
-  const [amountMax, setAmountMax] = useState('0.00');
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Las que tienen movimientos, primero las más usadas.
+  const usedCategories = useMemo(
+    () =>
+      [...categories.values()]
+        .filter((c) => c.usage_count > 0)
+        .sort((a, b) => b.usage_count - a.usage_count),
+    [categories],
+  );
+  const active = activeFilters(filters, {
+    wallets: assignableWallets,
+    categories: usedCategories,
+    tags: tagsQuery.data ?? [],
+  });
 
-  // Cuántos filtros avanzados (aparte del texto, que ya se ve en su propio
-  // campo) están activos -- para el numerito sobre el ícono. El tipo ahora
-  // vive dentro de este mismo panel, así que cuenta acá también.
-  const activeFilterCount =
-    (typeFilter !== 'all' ? 1 : 0) +
-    (walletFilter ? 1 : 0) +
-    (tagFilter ? 1 : 0) +
-    (toNumber(amountMin) > 0 ? 1 : 0) +
-    (toNumber(amountMax) > 0 ? 1 : 0);
-
-  function clearAdvancedFilters() {
-    haptics.tap();
-    setTypeFilter('all');
-    setWalletFilter(null);
-    setTagFilter(null);
-    setAmountMin('0.00');
-    setAmountMax('0.00');
-  }
-
-  const searchFilters = useMemo(() => {
-    const min = toNumber(amountMin);
-    const max = toNumber(amountMax);
-    return {
-      search: debouncedSearch,
-      ...(typeFilter !== 'all' ? { type: typeFilter } : {}),
-      ...(walletFilter ? { wallet: walletFilter } : {}),
-      ...(tagFilter ? { tag: tagFilter } : {}),
-      ...(min > 0 ? { amount_min: min } : {}),
-      ...(max > 0 ? { amount_max: max } : {}),
-    };
-  }, [debouncedSearch, typeFilter, walletFilter, tagFilter, amountMin, amountMax]);
+  const searchFilters = useMemo(
+    () => ({
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      ...filtersToParams({ ...filters, amountText: debouncedAmount }),
+    }),
+    [debouncedSearch, filters, debouncedAmount],
+  );
   const searchQuery = useInfiniteTransactions(searchFilters, { enabled: searching });
   const searchTotalsQuery = useTransactionTotals(searchFilters, { enabled: searching });
   const searchBreakdownQuery = useTransactionBreakdown(searchFilters, { enabled: searching });
@@ -878,37 +878,16 @@ export function ListaTab({
   const allItems = loaded;
   const items = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const min = toNumber(amountMin);
-    const max = toNumber(amountMax);
     return allItems.filter((t) => {
       if (pendingDeleteIds.has(t.id)) return false;
-      if (!searching) {
-        // En modo búsqueda estos filtros ya los aplicó el servidor.
-        if (typeFilter !== 'all' && t.type !== typeFilter) return false;
-        if (walletFilter && t.wallet !== walletFilter) return false;
-        if (tagFilter && !(t.tags ?? []).some((tag) => tag.id === tagFilter)) return false;
-        const amount = toNumber(t.amount);
-        if (min > 0 && amount < min) return false;
-        if (max > 0 && amount > max) return false;
-      }
+      // Fuera del mes estos filtros ya los aplicó el servidor.
+      if (!searching && !matchesFilters(t, filters)) return false;
       if (!q) return true;
       const cat = t.category ? categories.get(t.category)?.name : undefined;
       const haystack = `${t.description ?? ''} ${cat ?? ''} ${wallets.get(t.wallet)?.name ?? ''}`;
-      return haystack.toLowerCase().includes(q);
+      return haystack.toLowerCase().includes(q) || amountMatches(t.amount, q);
     });
-  }, [
-    allItems,
-    searching,
-    pendingDeleteIds,
-    typeFilter,
-    walletFilter,
-    tagFilter,
-    amountMin,
-    amountMax,
-    search,
-    categories,
-    wallets,
-  ]);
+  }, [allItems, searching, pendingDeleteIds, filters, search, categories, wallets]);
 
   // El total de arriba se suma sin convertir (no hay tasas acá) -- se
   // limita a la moneda base para no mezclar montos de otras carteras; cada
@@ -931,7 +910,7 @@ export function ListaTab({
   // Con búsqueda o filtros: cuántos movimientos y de qué categorías sale el
   // total. Mismo criterio que el total de arriba: en búsqueda lo dice el
   // servidor (todo, no lo cargado); en el mes, la lista ya está entera acá.
-  const filtering = searching || activeFilterCount > 0;
+  const filtering = searching || active.length > 0;
   const breakdown = useMemo(
     () =>
       searching
@@ -966,7 +945,14 @@ export function ListaTab({
       onScroll={searching ? paged.onScroll : undefined}
       scrollEventThrottle={paged.scrollEventThrottle}
     >
-      <MonthSwitcher value={month} onChange={onMonth} />
+      <MonthSwitcher
+        value={month}
+        onChange={(m) => {
+          // Elegir un mes es querer verlo.
+          setScope('month');
+          onMonth(m);
+        }}
+      />
       <SummaryTriple income={totals.income} expenses={totals.expenses} currency={currency} />
       {filtering ? (
         <FilteredBreakdown
@@ -997,17 +983,17 @@ export function ListaTab({
           accessibilityLabel="Más filtros"
           accessibilityState={{ selected: filtersOpen }}
           className={`h-11 w-11 items-center justify-center rounded-full ${
-            filtersOpen || activeFilterCount > 0 ? 'bg-primary' : 'bg-surface-2'
+            filtersOpen || active.length > 0 ? 'bg-primary' : 'bg-surface-2'
           } active:opacity-70`}
         >
           <Icon
             name="filter"
             size={16}
-            color={filtersOpen || activeFilterCount > 0 ? colors.primaryFg : colors.textMuted}
+            color={filtersOpen || active.length > 0 ? colors.primaryFg : colors.textMuted}
           />
-          {activeFilterCount > 0 ? (
+          {active.length > 0 ? (
             <View className="bg-expense absolute -right-0.5 -top-0.5 h-4 w-4 items-center justify-center rounded-full">
-              <Text className="text-[9px] font-bold text-white">{activeFilterCount}</Text>
+              <Text className="text-[9px] font-bold text-white">{active.length}</Text>
             </View>
           ) : null}
         </Pressable>
@@ -1021,87 +1007,24 @@ export function ListaTab({
 
       {filtersOpen ? (
         <FadeInView>
-          <View className="gap-3 rounded-2xl border border-border/60 bg-surface p-3">
-            <View className="gap-1.5">
-              <Text className="text-text-muted text-xs uppercase tracking-wide">Tipo</Text>
-              <Segmented
-                value={typeFilter}
-                onChange={setTypeFilter}
-                options={[
-                  { value: 'all', label: 'Todas' },
-                  { value: 'income', label: 'Ingresos' },
-                  { value: 'expense', label: 'Gastos' },
-                  { value: 'transfer', label: 'Transfer.' },
-                ]}
-              />
-            </View>
-
-            <View className="gap-1.5">
-              <Text className="text-text-muted text-xs uppercase tracking-wide">Cartera</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-                <FilterChip
-                  group="Cartera"
-                  label="Todas"
-                  active={!walletFilter}
-                  onPress={() => setWalletFilter(null)}
-                />
-                {(walletsQuery.data ?? []).map((w) => (
-                  <FilterChip
-                    key={w.id}
-                    group="Cartera"
-                    label={w.name}
-                    active={walletFilter === w.id}
-                    onPress={() => setWalletFilter(walletFilter === w.id ? null : w.id)}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-
-            {(tagsQuery.data?.length ?? 0) > 0 ? (
-              <View className="gap-1.5">
-                <Text className="text-text-muted text-xs uppercase tracking-wide">Etiqueta</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-                  <FilterChip
-                    group="Etiqueta"
-                    label="Todas"
-                    active={!tagFilter}
-                    onPress={() => setTagFilter(null)}
-                  />
-                  {(tagsQuery.data ?? []).map((t) => (
-                    <FilterChip
-                      key={t.id}
-                      group="Etiqueta"
-                      label={t.name}
-                      active={tagFilter === t.id}
-                      onPress={() => setTagFilter(tagFilter === t.id ? null : t.id)}
-                    />
-                  ))}
-                </ScrollView>
-              </View>
-            ) : null}
-
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <AmountInput label="Monto mín." currency={currency} value={amountMin} onChangeText={setAmountMin} />
-              </View>
-              <View className="flex-1">
-                <AmountInput label="Monto máx." currency={currency} value={amountMax} onChangeText={setAmountMax} />
-              </View>
-            </View>
-
-            {activeFilterCount > 0 ? (
-              <Pressable
-                onPress={clearAdvancedFilters}
-                accessibilityRole="button"
-                className="items-center py-1 active:opacity-60"
-              >
-                <Text className="text-primary text-sm" style={{ fontFamily: fonts.semibold }}>
-                  Limpiar filtros
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
+          <TransactionFilterPanel
+            value={filters}
+            onChange={setFilters}
+            scope={scope}
+            onScope={setScope}
+            scopeLocked={debouncedSearch.length > 0}
+            wallets={assignableWallets}
+            categories={usedCategories}
+            tags={tagsQuery.data ?? []}
+            activeCount={active.length}
+          />
         </FadeInView>
+      ) : active.length > 0 ? (
+        <ActiveFilterChips filters={active} onChange={setFilters} />
+      ) : null}
+
+      {scope === 'all' && debouncedSearch.length === 0 ? (
+        <Text className="text-text-muted text-xs">Mostrando todo el historial, no solo el mes visible.</Text>
       ) : null}
 
       {txQuery.isLoading ? (
@@ -1156,40 +1079,6 @@ export function ListaTab({
         />
       ) : null}
     </ScrollView>
-  );
-}
-
-/** Pastilla de una sola opción para el panel de filtros avanzados (cartera o etiqueta). */
-function FilterChip({
-  group,
-  label,
-  active,
-  onPress,
-}: {
-  /** Distingue el `accessibilityLabel` cuando dos grupos comparten una
-   * etiqueta (p. ej. "Todas" aparece en Cartera y en Etiqueta). */
-  group: string;
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={() => {
-        haptics.selection();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${group}: ${label}`}
-      accessibilityState={{ selected: active }}
-      className={`rounded-full border px-3 py-1.5 active:opacity-70 ${
-        active ? 'border-primary bg-primary' : 'border-border bg-surface-2'
-      }`}
-    >
-      <Text className={active ? 'text-primary-fg text-xs font-semibold' : 'text-text-muted text-xs'} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 

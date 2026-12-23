@@ -135,3 +135,42 @@ describe('Historial: cantidad y desglose por categoría', () => {
     expect(await screen.findByText('2 movimientos')).toBeTruthy();
   });
 });
+
+describe('Historial: filtros', () => {
+  it('filtra el mes por estado de reembolso y deja quitar el filtro con el panel cerrado', async () => {
+    mockMonth.mockReturnValue({
+      ...idle,
+      data: [txn('m1', { is_refundable: true }), txn('m2', { is_refundable: true, is_refunded: true }), txn('m3')],
+    });
+    await mount();
+    await fireEvent.press(screen.getByLabelText('Más filtros'));
+    await fireEvent.press(screen.getByLabelText('Reembolsos: No reembolsadas'));
+    expect(await screen.findByText('1 movimiento')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Más filtros'));
+    await fireEvent.press(screen.getByLabelText('Quitar filtro: No reembolsadas'));
+    expect(screen.queryByText('1 movimiento')).toBeNull();
+  });
+
+  it('en todo el historial los filtros los resuelve el servidor, sin necesitar texto', async () => {
+    mockSearch.mockReturnValue(searchResult([txn('s1')], false));
+    await mount();
+    await fireEvent.press(screen.getByLabelText('Más filtros'));
+    await fireEvent.press(screen.getByText('Todo el historial'));
+    await fireEvent.press(screen.getByLabelText('Reembolsos: No reembolsadas'));
+    await fireEvent.press(screen.getByLabelText('Cartera: Cuenta'));
+    await fireEvent.changeText(screen.getByLabelText('Monto'), '10');
+    await waitFor(() =>
+      expect(mockSearch).toHaveBeenLastCalledWith(
+        { refund: 'pending', wallets: 'w1', amount_text: '10' },
+        { enabled: true },
+      ),
+    );
+  });
+
+  it('un resultado que coincide por el monto no se esconde', async () => {
+    mockSearch.mockReturnValue(searchResult([txn('s1', { amount: '45.99' })], false));
+    await mount();
+    await typeSearch('45.9');
+    expect(await screen.findByText('Gasto s1')).toBeTruthy();
+  });
+});

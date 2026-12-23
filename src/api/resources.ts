@@ -555,12 +555,24 @@ export interface TransactionListParams {
   category?: string;
   source?: string;
   counts_toward_budget?: boolean;
-  /** Coincidencia parcial en descripción, categoría o cartera. */
+  /** Coincidencia parcial en descripción, categoría, cartera o monto. */
   search?: string;
   /** ID de una etiqueta. */
   tag?: string;
-  amount_min?: number;
-  amount_max?: number;
+  /** Varios ids separados por coma: cumple la que coincida con cualquiera. */
+  wallets?: string;
+  categories?: string;
+  tags?: string;
+  /** Parte del monto, como se escribe. */
+  amount_text?: string;
+  refund?: 'refundable' | 'pending' | 'refunded' | 'refund';
+  has_receipt?: boolean;
+  is_recurring?: boolean;
+  is_installment?: boolean;
+  is_autopay?: boolean;
+  is_split?: boolean;
+  is_shared?: boolean;
+  off_budget?: boolean;
   limit?: number;
   offset?: number;
 }
