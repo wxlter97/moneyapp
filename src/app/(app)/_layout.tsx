@@ -40,13 +40,6 @@ const DIALOG_OPTIONS: StackOptions = {
   headerShown: false,
 };
 
-/** Igual que `DIALOG_OPTIONS` en web, pero sin tocar nativo: para las rutas
- * con `variant="drawer"` que en el teléfono se abren como pantalla normal. */
-const WEB_DIALOG_OPTIONS: StackOptions = {
-  presentation: Platform.OS === 'web' ? 'transparentModal' : undefined,
-  animation: Platform.OS === 'web' ? 'none' : undefined,
-};
-
 function Centered({ children }: { children: React.ReactNode }) {
   return <View className="flex-1 items-center justify-center bg-bg px-8 gap-4">{children}</View>;
 }
@@ -158,10 +151,10 @@ export default function AppLayout() {
     return (
       <Centered>
         <Text className="text-text text-lg font-semibold text-center">
-          Aún no tienes ningún presupuesto
+          Aún no tenés ningún presupuesto
         </Text>
         <Text className="text-text-muted text-center text-sm">
-          Crea uno para empezar, o pide que te inviten a uno existente.
+          Creá uno para empezar, o pedí que te inviten a uno existente.
         </Text>
         <View className="w-full max-w-[300px] gap-3">
           <TextField
@@ -321,9 +314,29 @@ export default function AppLayout() {
           name="split-transaction"
           options={DIALOG_OPTIONS}
         />
-        <Stack.Screen name="split-people" options={WEB_DIALOG_OPTIONS} />
-        <Stack.Screen name="support-new" options={WEB_DIALOG_OPTIONS} />
-        <Stack.Screen name="support-ticket" options={WEB_DIALOG_OPTIONS} />
+        <Stack.Screen name="split-people" options={DIALOG_OPTIONS} />
+        <Stack.Screen name="support-new" options={DIALOG_OPTIONS} />
+        <Stack.Screen name="support-ticket" options={DIALOG_OPTIONS} />
+        <Stack.Screen
+          name="balances"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="achievements"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="can-afford"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="chat"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="support"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
         <Stack.Screen
           name="trends"
           options={{ presentation: 'modal', headerShown: false }}

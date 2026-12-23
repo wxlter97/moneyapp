@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import {
   useCategories,
@@ -11,6 +11,7 @@ import {
 import { useAssignableWallets, walletLabel } from '@/api/queries/lookups';
 import { errorMessage, fieldErrors } from '@/api/errors';
 import type { InstallmentPurchaseInput } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { dismissModal } from '@/components/ui/ModalHeader';
 import { AmountInput } from '@/components/ui/AmountInput';
 import { Button } from '@/components/ui/Button';
@@ -20,6 +21,7 @@ import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
+import { toast } from '@/store/snackbar';
 import { fonts } from '@/theme/typography';
 import { formatShortDate, todayISO } from '@/lib/date';
 import { toNumber } from '@/lib/money';
@@ -103,6 +105,7 @@ export function InstallmentForm({ installmentId }: { installmentId?: string }) {
     try {
       if (editing) await update.mutateAsync({ id: installmentId!, input: payload });
       else await create.mutateAsync(payload);
+      toast(editing ? 'Cambios guardados.' : 'Compra a plazo creada.');
       dismissModal();
     } catch (err) {
       setFields(fieldErrors(err));
@@ -114,6 +117,7 @@ export function InstallmentForm({ installmentId }: { installmentId?: string }) {
     if (!installmentId) return;
     try {
       await remove.mutateAsync(installmentId);
+      toast('Compra a plazo eliminada.');
       dismissModal();
     } catch (err) {
       setConfirmingDelete(false);
@@ -131,11 +135,8 @@ export function InstallmentForm({ installmentId }: { installmentId?: string }) {
   const currency = eligibleCards.find((w) => w.id === walletId)?.currency ?? 'USD';
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1"
-    >
-      <ScrollView contentContainerClassName="gap-4 py-3" keyboardShouldPersistTaps="handled">
+    <View className="flex-1">
+      <FormScroll contentContainerClassName="gap-4 py-3">
         {editing && existing.data ? (
           <View className="gap-1 rounded-2xl bg-surface-2 px-4 py-3">
             <View className="flex-row items-center justify-between">
@@ -264,7 +265,7 @@ export function InstallmentForm({ installmentId }: { installmentId?: string }) {
             </View>
           </View>
         ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   );
 }

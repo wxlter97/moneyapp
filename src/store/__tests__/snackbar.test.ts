@@ -35,15 +35,16 @@ describe('useSnackbarStore', () => {
     expect(useSnackbarStore.getState().visible).toBe(false);
   });
 
-  it('mostrar uno nuevo reemplaza al anterior sin correr su onTimeout', () => {
+  it('mostrar uno nuevo reemplaza al anterior y corre su onTimeout una sola vez', () => {
     const firstTimeout = jest.fn();
     const secondTimeout = jest.fn();
     useSnackbarStore.getState().show({ message: 'Primero', onTimeout: firstTimeout, duration: 1000 });
     useSnackbarStore.getState().show({ message: 'Segundo', onTimeout: secondTimeout, duration: 1000 });
 
+    expect(firstTimeout).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(1000);
 
-    expect(firstTimeout).not.toHaveBeenCalled();
+    expect(firstTimeout).toHaveBeenCalledTimes(1);
     expect(secondTimeout).toHaveBeenCalledTimes(1);
     expect(useSnackbarStore.getState().message).toBe('Segundo');
   });

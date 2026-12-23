@@ -58,7 +58,7 @@ export default function LoginScreen() {
               <Text className="text-text text-2xl" style={{ fontFamily: fonts.extrabold, letterSpacing: -0.5 }}>
                 porksupuesto
               </Text>
-              <Text className="text-text-muted">Inicia sesión para continuar.</Text>
+              <Text className="text-text-muted">Iniciá sesión para continuar.</Text>
             </View>
           </View>
 
@@ -101,7 +101,7 @@ export default function LoginScreen() {
           <Link href="/register" asChild>
             <Pressable className="items-center py-2 active:opacity-60">
               <Text className="text-text-muted text-sm">
-                ¿No tienes cuenta? <Text className="text-primary">Crear una</Text>
+                ¿No tenés cuenta? <Text className="text-primary">Crear una</Text>
               </Text>
             </Pressable>
           </Link>

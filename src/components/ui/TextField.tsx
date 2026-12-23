@@ -1,6 +1,8 @@
 import { forwardRef, useState } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { useKeyboardDone } from './KeyboardDone';
+
 interface TextFieldProps extends TextInputProps {
   label: string;
   error?: string;
@@ -9,6 +11,7 @@ interface TextFieldProps extends TextInputProps {
 export const TextField = forwardRef<TextInput, TextFieldProps>(
   ({ label, error, onFocus, onBlur, ...rest }, ref) => {
     const [focused, setFocused] = useState(false);
+    const { inputAccessoryViewID, doneBar } = useKeyboardDone(rest.keyboardType);
 
     return (
       <View className="gap-1.5">
@@ -16,6 +19,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(
         <TextInput
           ref={ref}
           accessibilityLabel={label}
+          inputAccessoryViewID={inputAccessoryViewID}
           placeholderTextColor="#6B7480"
           onFocus={(e) => {
             setFocused(true);
@@ -30,6 +34,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(
           } ${error ? 'border-expense' : focused ? 'border-primary' : 'border-border'}`}
           {...rest}
         />
+        {doneBar}
         {error ? <Text className="text-expense text-xs">{error}</Text> : null}
       </View>
     );

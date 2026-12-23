@@ -165,6 +165,8 @@ export function balanceAfterEach(
 export function useSwipeDeleteTransactions() {
   const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(new Set());
   const pendingRef = useRef<string | null>(null);
+  // El aviso también lo compromete al ser reemplazado: que no se mande dos veces.
+  const committing = useRef(new Set<string>());
   const deleteTxn = useDeleteTransaction();
   const showSnackbar = useSnackbarStore((s) => s.show);
 
@@ -177,10 +179,13 @@ export function useSwipeDeleteTransactions() {
   }
 
   async function commit(id: string) {
+    if (committing.current.has(id)) return;
+    committing.current.add(id);
     if (pendingRef.current === id) pendingRef.current = null;
     try {
       await deleteTxn.mutateAsync(id);
     } catch {
+      committing.current.delete(id);
       haptics.error();
       clear(id);
     }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { deleteAccount } from '@/api/auth';
 import { errorMessage } from '@/api/errors';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ModalHeader } from '@/components/ui/ModalHeader';
@@ -57,7 +58,7 @@ export default function DeleteAccountScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Borrar cuenta" />
-      <ScrollView contentContainerClassName="gap-4 py-3" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-3">
         <Card title="Esto es permanente">
           <Text className="text-text-muted text-sm leading-5">
             Se borra tu cuenta y todo presupuesto que sea sólo tuyo (carteras, transacciones,
@@ -96,7 +97,7 @@ export default function DeleteAccountScreen() {
             />
           </View>
         </Card>
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

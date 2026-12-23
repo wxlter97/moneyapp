@@ -34,10 +34,10 @@ describe('MonthForecastCard', () => {
   it('dice con cuánto cierra y abre el cálculo sin renglones en cero', async () => {
     mockForecast.mockReturnValue(forecast());
     await render(<MonthForecastCard currency="USD" />);
-    expect(screen.getByText('A este ritmo cierras con')).toBeTruthy();
+    expect(screen.getByText('A este ritmo cerrás con')).toBeTruthy();
     expect(screen.getByText(/560\.00/)).toBeTruthy();
-    expect(screen.queryByText('Tienes hoy')).toBeNull();
-    await fireEvent.press(screen.getByText('A este ritmo cierras con'));
+    expect(screen.queryByText('Tenés hoy')).toBeNull();
+    await fireEvent.press(screen.getByText('A este ritmo cerrás con'));
     expect(screen.getByText('Pagos pendientes')).toBeTruthy();
     expect(screen.queryByText('Por entrar')).toBeNull();
     expect(screen.getByText(/sin 1 compra excepcional/)).toBeTruthy();
@@ -56,7 +56,7 @@ describe('MonthForecastCard', () => {
     mockForecast.mockReturnValue(forecast({ closing: null, daily_pace: null, everyday: null }));
     await render(<MonthForecastCard currency="USD" />);
     expect(screen.getByText(/Con una semana de movimientos/)).toBeTruthy();
-    expect(screen.getByText(/Puedes gastar/)).toBeTruthy();
+    expect(screen.getByText(/Podés gastar/)).toBeTruthy();
   });
 });
 
@@ -81,7 +81,7 @@ describe('plan de metas', () => {
 
   it('sin fecha invita a ponerla, y las alcanzadas no aparecen', async () => {
     await goals([plan({ status: 'no_plan', basis: null, monthly: null, pending: null })]);
-    expect(screen.getByText(/Ponle una fecha/)).toBeTruthy();
+    expect(screen.getByText(/Ponele una fecha/)).toBeTruthy();
     expect(plansToShow([plan({ status: 'reached' }), plan()])).toHaveLength(1);
   });
 

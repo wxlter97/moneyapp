@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useCreateWorkspace, useDeleteWorkspace, useRenameWorkspace } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
 import type { Workspace } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -105,7 +106,7 @@ export default function WorkspacesScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Presupuestos" />
-      <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         {workspaces.length === 0 ? (
           <EmptyState title="Sin presupuestos" hint="Algo salió mal: siempre debería haber al menos uno." />
         ) : (
@@ -292,7 +293,7 @@ export default function WorkspacesScreen() {
             ) : null}
           </View>
         </Card>
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

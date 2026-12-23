@@ -12,6 +12,7 @@ import type {
 } from '@/api/types';
 import { CycleTimeline } from '@/components/CycleTimeline';
 import { PaymentHeadline } from '@/components/PaymentHeadline';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Card } from '@/components/ui/Card';
 import { Money } from '@/components/ui/Money';
 import { ModalHeader } from '@/components/ui/ModalHeader';
@@ -85,7 +86,7 @@ export default function StatementDetailScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title={wallet?.name ?? 'Estado de cuenta'} />
-      <ScrollView contentContainerClassName="gap-4 py-2" refreshControl={refresh}>
+      <FormScroll contentContainerClassName="gap-4 py-2" refreshControl={refresh}>
         {cyclesQ.isLoading ? (
           <LoadingState />
         ) : cyclesQ.isError ? (
@@ -154,7 +155,7 @@ export default function StatementDetailScreen() {
             <Glossary />
           </>
         )}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }
@@ -284,7 +285,7 @@ function TodayCard({
                 {cycle.status === 'paid_late' ? ' (llegó después de la fecha límite)' : ''}.
               </>
             ) : (
-              'Todavía no registras pagos desde el corte.'
+              'Todavía no registrás pagos desde el corte.'
             )}
           </Text>
         </View>
@@ -306,7 +307,7 @@ function TodayCard({
           </View>
         ) : (
           <Pressable onPress={onConfigure} accessibilityRole="button" className="mt-3 active:opacity-60">
-            <Text className="text-primary text-xs">Configura el pago mínimo de esta tarjeta →</Text>
+            <Text className="text-primary text-xs">Configurá el pago mínimo de esta tarjeta →</Text>
           </Pressable>
         )
       ) : null}
@@ -458,7 +459,7 @@ function parseAmount(text: string): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-/** «¿Cuánto puedes pagar?»: elige un monto (mínimo / el estado / todo, o
+/** «¿Cuánto podés pagar?»: elige un monto (mínimo / el estado / todo, o
  * cualquiera) y muestra qué pasa -- intereses de lo que quede y si te
  * alcanza con lo que tienes en tus cuentas de gasto. */
 function PlannerCard({
@@ -495,7 +496,7 @@ function PlannerCard({
   const short = Math.max(0, amount - spendable);
 
   return (
-    <Card title="¿Cuánto puedes pagar?">
+    <Card title="¿Cuánto podés pagar?">
       <View className="mb-3 flex-row flex-wrap gap-2">
         {presets.map((p) => {
           const active = Math.abs(p.value - amount) < EPS;
@@ -535,7 +536,7 @@ function PlannerCard({
           </Text>
         ) : (
           <Text className="text-xs" style={{ color: colors.income }}>
-            Cubre el estado: no pagas intereses
+            Cubre el estado: no pagás intereses
             {ahead > EPS ? (
               <Text className="text-text-muted">
                 {' '}
@@ -547,7 +548,7 @@ function PlannerCard({
         )}
         {amount > EPS ? (
           <Text className="text-text-muted text-xs">
-            En tus cuentas de gasto tienes <Money value={spendable} currency={currency} tone="muted" />
+            En tus cuentas de gasto tenés <Money value={spendable} currency={currency} tone="muted" />
             {short > EPS ? (
               <>
                 : te faltan <Money value={short} currency={currency} tone="expense" />.
@@ -559,7 +560,7 @@ function PlannerCard({
         ) : null}
         {rate == null && leftover > EPS ? (
           <Pressable onPress={onConfigure} accessibilityRole="button" className="active:opacity-60">
-            <Text className="text-primary text-xs">Agrega la tasa de interés para estimar el costo →</Text>
+            <Text className="text-primary text-xs">Agregá la tasa de interés para estimar el costo →</Text>
           </Pressable>
         ) : null}
       </View>
@@ -589,7 +590,7 @@ function InterestCard({
     return (
       <Pressable onPress={onConfigure} accessibilityRole="button" className="active:opacity-60">
         <Text className="text-primary text-center text-xs">
-          Agrega la tasa de interés de la tarjeta para estimar cuánto costaría no pagar completo →
+          Agregá la tasa de interés de la tarjeta para estimar cuánto costaría no pagar completo →
         </Text>
       </Pressable>
     );
@@ -597,11 +598,11 @@ function InterestCard({
   return (
     <Card title="Intereses estimados">
       {cycle.interest_if_minimum != null ? (
-        <InterestRow label="Si pagas sólo el mínimo" value={cycle.interest_if_minimum} currency={currency} first />
+        <InterestRow label="Si pagás sólo el mínimo" value={cycle.interest_if_minimum} currency={currency} first />
       ) : null}
       {cycle.interest_if_unpaid != null && toNumber(cycle.remaining) > 0.005 ? (
         <InterestRow
-          label="Si no pagas lo que falta"
+          label="Si no pagás lo que falta"
           value={cycle.interest_if_unpaid}
           currency={currency}
           first={cycle.interest_if_minimum == null}
@@ -718,9 +719,9 @@ function InstallmentLineRow({
 
 const GLOSSARY: [string, string][] = [
   ['Corte', 'El día en que el banco cierra el estado: lo comprado hasta ahí se paga en la fecha límite.'],
-  ['Fecha límite', 'Hasta cuándo puedes pagar el estado sin intereses ni recargo.'],
-  ['Total del estado', 'Lo que debes del último corte. Pagarlo completo a tiempo = 0 intereses.'],
-  ['Mínimo', 'Lo menos que puedes pagar para evitar el recargo por atraso. El resto sí genera intereses.'],
+  ['Fecha límite', 'Hasta cuándo podés pagar el estado sin intereses ni recargo.'],
+  ['Total del estado', 'Lo que debés del último corte. Pagarlo completo a tiempo = 0 intereses.'],
+  ['Mínimo', 'Lo menos que podés pagar para evitar el recargo por atraso. El resto sí genera intereses.'],
   ['Pagar todo', 'El estado + lo comprado después del corte, sin adelantar cuotas a plazo. Deja la tarjeta al día.'],
   ['Va al próximo estado', 'Lo comprado después del corte: se paga en la fecha límite del mes siguiente.'],
 ];

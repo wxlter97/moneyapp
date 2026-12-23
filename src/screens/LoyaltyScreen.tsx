@@ -42,7 +42,7 @@ export default function LoyaltyScreen() {
           <ErrorState error={summary.error} onRetry={summary.refetch} />
         ) : wallets.length === 0 ? (
           <EmptyState
-            title="Todavía no tienes tarjetas con recompensas"
+            title="Todavía no tenés tarjetas con recompensas"
             hint="Asígnale un producto a una tarjeta (Carteras → esa tarjeta → Recompensas) para empezar a acumular."
           />
         ) : (

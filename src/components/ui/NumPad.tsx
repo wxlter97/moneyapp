@@ -1,18 +1,21 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { haptics } from '@/lib/haptics';
 import { useColors } from '@/theme';
 import { Icon } from './Icon';
+import { PadKey } from './PadKey';
 
 interface NumPadProps {
-  /** Monto como string decimal ("25.50"). */
-  value: string;
-  onChange: (value: string) => void;
+  /** Recibe cómo cambia el monto (string decimal, "25.50") a partir del
+   * anterior -- pasale directo el `set` del estado. Así dos toques seguidos no
+   * se pisan aunque la pantalla no se haya vuelto a pintar entre uno y otro. */
+  onChange: (update: (prev: string) => string) => void;
 }
 
 const MAX_DIGITS = 11;
 
-const KEYS: { label: string; kind: 'digit' | 'double' | 'back' }[] = [
+type Key = { label: string; kind: 'digit' | 'double' | 'back' };
+
+const KEYS: Key[] = [
   { label: '1', kind: 'digit' },
   { label: '2', kind: 'digit' },
   { label: '3', kind: 'digit' },
@@ -32,43 +35,36 @@ function currentDigits(value: string): string {
   return Number.isFinite(cents) && cents > 0 ? String(cents) : '';
 }
 
+export function applyKey(value: string, key: Key): string {
+  let digits = currentDigits(value);
+  if (key.kind === 'back') digits = digits.slice(0, -1);
+  else digits = (digits + key.label).slice(0, MAX_DIGITS);
+  return ((digits ? parseInt(digits, 10) : 0) / 100).toFixed(2);
+}
+
 /**
  * Teclado numérico estilo cajero: los dígitos se acumulan desde los centavos
  * (igual que `AmountInput`), sin abrir el teclado del sistema.
  */
-export function NumPad({ value, onChange }: NumPadProps) {
+export function NumPad({ onChange }: NumPadProps) {
   const colors = useColors();
-
-  function press(key: (typeof KEYS)[number]) {
-    haptics.selection();
-    let digits = currentDigits(value);
-    if (key.kind === 'back') {
-      digits = digits.slice(0, -1);
-    } else if (key.kind === 'double') {
-      digits = (digits + '00').slice(0, MAX_DIGITS);
-    } else {
-      digits = (digits + key.label).slice(0, MAX_DIGITS);
-    }
-    const cents = digits ? parseInt(digits, 10) : 0;
-    onChange((cents / 100).toFixed(2));
-  }
 
   return (
     <View className="flex-row flex-wrap border-t border-border bg-surface">
       {KEYS.map((key) => (
-        <Pressable
+        <PadKey
           key={key.label}
-          onPress={() => press(key)}
-          accessibilityRole="button"
-          accessibilityLabel={key.kind === 'back' ? 'Borrar' : key.label}
-          className="w-1/3 items-center justify-center border-b border-border/40 py-4 active:bg-surface-2"
+          label={key.kind === 'back' ? 'Borrar' : key.label}
+          onKey={() => onChange((prev) => applyKey(prev, key))}
+          style={{ paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}
+          pressedStyle={{ backgroundColor: colors.surface2 }}
         >
           {key.kind === 'back' ? (
             <Icon name="backspace" size={22} color={colors.text} />
           ) : (
             <Text className="text-text text-2xl font-semibold">{key.label}</Text>
           )}
-        </Pressable>
+        </PadKey>
       ))}
     </View>
   );

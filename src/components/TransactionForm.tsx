@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Keyboard, Platform, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 
+import { FormScroll } from '@/components/ui/FormScroll';
 import { dismissModal } from '@/components/ui/ModalHeader';
 
 import {
@@ -51,8 +52,10 @@ import { fonts } from '@/theme/typography';
 import { todayISO } from '@/lib/date';
 import { autopayRate, matchMerchant, merchantOptions, pickRate, qualifies } from '@/lib/loyaltyRate';
 import { currencySymbol, formatMoney, formatNumber, toNumber } from '@/lib/money';
-import { useSnackbarStore } from '@/store/snackbar';
+import { pickDefaultWallet, useLastWalletStore } from '@/store/lastWallet';
+import { toast, useSnackbarStore } from '@/store/snackbar';
 import { useUIStore } from '@/store/ui';
+import { useWorkspaceStore } from '@/store/workspace';
 
 /** Precarga sin depender de una Transaction existente -- viene de un ítem
  * "Programado" (recurrente o cuota) que todavía no se registró. */
@@ -103,11 +106,22 @@ interface AIFilledSummary {
   items: number;
 }
 
+const SAVED_MESSAGE: Record<TransactionType, string> = {
+  expense: 'Gasto guardado.',
+  income: 'Ingreso guardado.',
+  transfer: 'Transferencia guardada.',
+};
+
 const CAMPOS: Record<string, string> = {
   amount: 'el monto',
   date: 'la fecha',
   merchant: 'el comercio',
 };
+
+/** "el monto y la categoría". */
+function joinWithY(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+}
 
 function lowConfidenceFields(confidence: Record<string, string>): string[] {
   return Object.keys(CAMPOS)
@@ -206,9 +220,33 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
 
   const isTransfer = type === 'transfer';
 
-  const defaultWalletId = useMemo(() => {
-    return assignableWallets.find((a) => a.is_default)?.id ?? assignableWallets[0]?.id ?? null;
-  }, [assignableWallets]);
+  const workspaceId = useWorkspaceStore((s) => s.activeId);
+  const lastWalletReady = useLastWalletStore((s) => s.hydrated);
+  const lastWalletId = useLastWalletStore((s) => (workspaceId ? s.byWorkspace[workspaceId] : undefined));
+  const rememberWallet = useLastWalletStore((s) => s.remember);
+  const defaultWalletId = useMemo(
+    () => (lastWalletReady ? pickDefaultWallet(assignableWallets, lastWalletId) : null),
+    [assignableWallets, lastWalletId, lastWalletReady],
+  );
+
+  // En nativo el monto se escribe sólo con el `NumPad` de la app (nunca se abre
+  // también el teclado del sistema), y está a la vista mientras se escribe el
+  // monto: tocar cualquier otro campo lo esconde.
+  const [padOpen, setPadOpen] = useState(Platform.OS !== 'web' && !editing);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      () => setPadOpen(false),
+    );
+    return () => sub.remove();
+  }, []);
+  function togglePad() {
+    haptics.tap();
+    Keyboard.dismiss();
+    setOpenRow(null);
+    setPadOpen((open) => !open);
+  }
 
   // Los tres bloques siguientes ajustan estado durante el render (patrón de React
   // para estado que sigue a datos externos) y no en efectos: cada uno tiene una
@@ -289,6 +327,13 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
     !!date &&
     (isTransfer ? !!toWalletId && toWalletId !== walletId : !!categoryId) &&
     !busy;
+  // Con «Guardar» apagado, dice qué falta en vez de dejar adivinarlo.
+  const missing = [
+    !amountValid && 'el monto',
+    !isTransfer && !categoryId && 'la categoría',
+    !walletId && 'la cartera',
+    isTransfer && (!toWalletId || toWalletId === walletId) && 'la cartera de destino',
+  ].filter((x): x is string => !!x);
 
   // La de la cartera elegida, no la primera de la lista -- el backend igual
   // ignora cualquier moneda del cliente y usa siempre la de `wallet`
@@ -492,6 +537,8 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   }
 
   function toggleRow(row: Exclude<OpenRow, null>) {
+    Keyboard.dismiss();
+    setPadOpen(false);
     setOpenRow((cur) => (cur === row ? null : row));
   }
 
@@ -569,20 +616,24 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
       payload.recurring_expense = prefill.recurringExpenseId;
     }
 
+    let receiptFailed = false;
     try {
       if (editing) {
         await update.mutateAsync({ id: transactionId!, input: payload });
       } else {
         const created = await create.mutateAsync(payload);
         track('transaction_created', { channel: entryChannel, type });
+        if (workspaceId) rememberWallet(workspaceId, walletId);
         if (pendingReceipt) {
           try {
             await uploadReceipt.mutateAsync({ id: created.id, file: pendingReceipt });
           } catch {
-            showSnackbar({ message: 'Se guardó, pero no se pudo subir el recibo.' });
+            receiptFailed = true;
           }
         }
       }
+      if (receiptFailed) showSnackbar({ message: 'Se guardó, pero no se pudo subir el recibo.' });
+      else toast(editing ? 'Cambios guardados.' : SAVED_MESSAGE[type]);
       dismissModal();
     } catch (err) {
       setDuplicateWarning(null);
@@ -625,6 +676,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
     if (!transactionId) return;
     try {
       await remove.mutateAsync(transactionId);
+      toast('Transacción eliminada.');
       dismissModal();
     } catch (err) {
       setConfirmingDelete(false);
@@ -642,7 +694,9 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   // Monto grande y llamativo; se achica solo a medida que crece la cifra para
   // que nunca se corte ni salte de línea (56px hasta 8 caracteres, luego
   // proporcional, con piso de 26px).
-  const amountText = `${currencySymbol(currency)}${formatNumber(amountNum || 0)}`;
+  const symbol = currencySymbol(currency);
+  // "$12.50" pero "USD 12.50": un código de letras pegado a la cifra no se lee.
+  const amountText = `${symbol}${/[A-Za-z]$/.test(symbol) ? ' ' : ''}${formatNumber(amountNum || 0)}`;
   const amountSizeClass = amountTextClass(amountText.length);
 
   const amountColor =
@@ -650,10 +704,9 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
 
   return (
     <View className="flex-1">
-      <ScrollView
+      <FormScroll
         className="flex-1"
         contentContainerClassName="gap-4 py-3"
-        keyboardShouldPersistTaps="handled"
       >
         <Segmented
           value={type}
@@ -725,10 +778,9 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
 
         <View className="items-center py-2">
           {/* Lo que se VE es un Text (mismo mecanismo que la cifra grande del
-              dashboard, que sí respeta el tamaño); el TextInput va encima,
-              transparente, sólo para capturar el teclado. Dos intentos de
-              agrandar el TextInput mismo (className y style) no cambiaron
-              nada en iOS. */}
+              dashboard, que sí respeta el tamaño). Encima va, transparente, lo
+              que recibe el toque: en web un TextInput que captura el teclado;
+              en nativo un botón que abre el `NumPad`. */}
           <View className="w-full justify-center" style={{ minHeight: 72 }}>
             <Text
               className={amountSizeClass}
@@ -744,38 +796,44 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
             >
               {amountText}
             </Text>
-            <TextInput
-              value={amountText}
-              onChangeText={onAmountKeyPress}
-              keyboardType="decimal-pad"
-              autoFocus={!editing}
-              accessibilityLabel="Monto"
-              caretHidden
-              contextMenuHidden
-              selectionColor="transparent"
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                color: 'transparent',
-                textAlign: 'center',
-                // Web (y PWA en iOS): sin el anillo de foco del navegador, que
-                // al ser un campo de ancho completo se veía como dos barras
-                // azules alrededor del monto.
-                ...(Platform.OS === 'web'
-                  ? ({ outlineStyle: 'none', outlineWidth: 0 } as object)
-                  : null),
-              }}
-            />
+            {Platform.OS === 'web' ? (
+              <TextInput
+                value={amountText}
+                onChangeText={onAmountKeyPress}
+                keyboardType="decimal-pad"
+                autoFocus={!editing}
+                accessibilityLabel="Monto"
+                caretHidden
+                contextMenuHidden
+                selectionColor="transparent"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  color: 'transparent',
+                  textAlign: 'center',
+                  // Web (y PWA en iOS): sin el anillo de foco del navegador, que
+                  // al ser un campo de ancho completo se veía como dos barras
+                  // azules alrededor del monto.
+                  ...({ outlineStyle: 'none', outlineWidth: 0 } as object),
+                }}
+              />
+            ) : (
+              <Pressable
+                onPress={togglePad}
+                accessibilityRole="button"
+                accessibilityLabel={`Monto: ${amountText}`}
+                accessibilityHint="Abre el teclado numérico"
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+              />
+            )}
           </View>
           {fields.amount ? (
             <Text className="text-expense mt-1 text-xs">{fields.amount}</Text>
           ) : null}
         </View>
-
-        {formError ? <Text className="text-expense text-sm">{formError}</Text> : null}
 
         <TextField
           label="Nota (opcional)"
@@ -885,7 +943,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
                 ¿Fue en alguno de estos comercios?
               </Text>
               <Text className="text-text-muted text-xs">
-                Tu tarjeta da un beneficio especial ahí. Si no lo eliges, se busca por lo que
+                Tu tarjeta da un beneficio especial ahí. Si no lo elegís, se busca por lo que
                 escribas en la descripción.
               </Text>
             </View>
@@ -1103,36 +1161,6 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
           </FadeInView>
         ) : null}
 
-        {duplicateWarning ? (
-          <View className="gap-2 rounded-2xl bg-warning/10 p-3">
-            <Text className="text-text text-sm">
-              {duplicateWarning.length === 1
-                ? 'Ya existe una transacción parecida'
-                : `Ya existen ${duplicateWarning.length} transacciones parecidas`}{' '}
-              (misma cartera, monto y fecha cercana). ¿Registrar de todas formas?
-            </Text>
-            <View className="flex-row gap-2">
-              <View className="flex-1">
-                <Button label="Cancelar" variant="ghost" onPress={() => setDuplicateWarning(null)} />
-              </View>
-              <View className="flex-1">
-                <Button
-                  label="Guardar igual"
-                  loading={create.isPending || update.isPending}
-                  onPress={doSubmit}
-                />
-              </View>
-            </View>
-          </View>
-        ) : (
-          <Button
-            label={editing ? 'Guardar cambios' : 'Guardar'}
-            loading={checkingDuplicate || create.isPending || update.isPending}
-            disabled={!canSubmit}
-            onPress={onSubmit}
-          />
-        )}
-
         {editing && !confirmingDelete && canDuplicate !== false ? (
           <Pressable
             onPress={() => {
@@ -1304,11 +1332,50 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
             </View>
           </View>
         ) : null}
-      </ScrollView>
+      </FormScroll>
+
+      {/* Fuera del scroll: «Guardar» queda siempre a la vista, sin bajar a buscarlo. */}
+      <View className={`gap-2 border-t border-border/40 pt-3 ${padOpen ? 'pb-3' : 'pb-1'}`}>
+        {formError ? <Text className="text-expense text-sm">{formError}</Text> : null}
+        {!duplicateWarning && missing.length > 0 && !busy ? (
+          <Text className="text-text-muted text-center text-xs">
+            {missing.length > 1 ? 'Faltan' : 'Falta'} {joinWithY(missing)}.
+          </Text>
+        ) : null}
+        {duplicateWarning ? (
+          <View className="gap-2 rounded-2xl bg-warning/10 p-3">
+            <Text className="text-text text-sm">
+              {duplicateWarning.length === 1
+                ? 'Ya existe una transacción parecida'
+                : `Ya existen ${duplicateWarning.length} transacciones parecidas`}{' '}
+              (misma cartera, monto y fecha cercana). ¿Registrar de todas formas?
+            </Text>
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <Button label="Cancelar" variant="ghost" onPress={() => setDuplicateWarning(null)} />
+              </View>
+              <View className="flex-1">
+                <Button
+                  label="Guardar igual"
+                  loading={create.isPending || update.isPending}
+                  onPress={doSubmit}
+                />
+              </View>
+            </View>
+          </View>
+        ) : (
+          <Button
+            label={editing ? 'Guardar cambios' : 'Guardar'}
+            loading={checkingDuplicate || create.isPending || update.isPending}
+            disabled={!canSubmit}
+            onPress={onSubmit}
+          />
+        )}
+      </View>
 
       {/* En web hay teclado físico de sobra (y el NumPad se sentía forzado en
       desktop); en nativo lo dejamos para entrada rápida con el pulgar. */}
-      {Platform.OS !== 'web' ? <NumPad value={amount} onChange={setAmount} /> : null}
+      {padOpen ? <NumPad onChange={setAmount} /> : null}
     </View>
   );
 }

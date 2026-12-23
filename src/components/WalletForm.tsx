@@ -1,18 +1,9 @@
 import { useMemo, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Linking, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 
 import {
+  useAIStatus,
   useArchiveWallet,
   useBankEmailSchemas,
   useCardProducts,
@@ -41,6 +32,7 @@ import {
   type WalletKind,
   type WalletPurpose,
 } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { dismissModal } from '@/components/ui/ModalHeader';
 import { AmountInput } from '@/components/ui/AmountInput';
 import { Button } from '@/components/ui/Button';
@@ -53,6 +45,7 @@ import { TextField } from '@/components/ui/TextField';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
 import { useWorkspaceStore } from '@/store/workspace';
+import { toast } from '@/store/snackbar';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 import { CURRENCIES } from '@/lib/currency';
@@ -110,6 +103,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
   const archive = useArchiveWallet();
   const unarchive = useUnarchiveWallet();
   const split = useSplitWallet();
+  const aiStatus = useAIStatus();
   const canSplitWallet = useHasFeature('wallet_split');
   const canSeeStatements = useHasFeature('statements');
 
@@ -321,6 +315,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
     try {
       if (isArchived) await unarchive.mutateAsync(walletId);
       else await archive.mutateAsync(walletId);
+      toast(isArchived ? 'Cartera desarchivada.' : 'Cartera archivada.');
       dismissModal();
     } catch (err) {
       setFormError(errorMessage(err, 'No se pudo cambiar el archivado.'));
@@ -394,6 +389,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
     try {
       if (editing) await update.mutateAsync({ id: walletId!, input: payload });
       else await create.mutateAsync(payload);
+      toast(editing ? 'Cambios guardados.' : 'Cartera creada.');
       dismissModal();
     } catch (err) {
       setFields(fieldErrors(err));
@@ -405,6 +401,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
     if (!walletId) return;
     try {
       await remove.mutateAsync(walletId);
+      toast('Cartera eliminada.');
       dismissModal();
     } catch (err) {
       setConfirmingDelete(false);
@@ -451,17 +448,14 @@ export function WalletForm({ walletId }: WalletFormProps) {
   const amountLabel = isDebt
     ? debtOwedToUs
       ? 'Cuánto te deben'
-      : 'Cuánto debes'
+      : 'Cuánto debés'
     : purpose === 'asset'
       ? 'Valor actual'
       : 'Saldo inicial';
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1"
-    >
-      <ScrollView contentContainerClassName="gap-4 py-3" keyboardShouldPersistTaps="handled">
+    <View className="flex-1">
+      <FormScroll contentContainerClassName="gap-4 py-3">
         <TextField
           label="Nombre"
           value={name}
@@ -483,7 +477,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
           </Text>
         )}
 
-        {!editing ? (
+        {!editing && aiStatus.data?.enabled ? (
           <Pressable
             onPress={() => {
               haptics.tap();
@@ -498,7 +492,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
                 Crear desde un estado de cuenta
               </Text>
               <Text className="text-text-muted text-xs">
-                Sube el PDF o una foto y llenamos los datos por ti.
+                Subí el PDF o una foto y llenamos los datos por vos.
               </Text>
             </View>
           </Pressable>
@@ -541,8 +535,6 @@ export function WalletForm({ walletId }: WalletFormProps) {
             <Segmented value={kind} onChange={setKind} options={KIND_OPTIONS} />
           </View>
         )}
-
-        <WalletColorPicker value={color} onChange={setColor} />
 
         {kind === 'credit' ? (
           <AmountInput
@@ -642,7 +634,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
                   Saldo negativo
                 </Text>
                 <Text className="text-text-muted text-xs">
-                  Actívalo si el saldo ya arranca en negativo (p. ej. un sobregiro).
+                  Activalo si el saldo ya arranca en negativo (p. ej. un sobregiro).
                 </Text>
               </View>
               <Switch
@@ -809,7 +801,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
             ) : null}
             {kind === 'bank' ? (
               <Text className="text-text-muted text-xs">
-                La tarjeta de débito usa el saldo de esta cuenta: registra tus gastos con ella como
+                La tarjeta de débito usa el saldo de esta cuenta: registrá tus gastos con ella como
                 transacciones de esta cartera. Aquí solo aparecen los bancos cuyos correos la app sabe leer.
               </Text>
             ) : null}
@@ -888,6 +880,8 @@ export function WalletForm({ walletId }: WalletFormProps) {
           </>
         ) : null}
 
+        <WalletColorPicker value={color} onChange={setColor} />
+
         <View className="flex-row items-center justify-between rounded-xl bg-surface-2 px-3 py-2.5">
           <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
             Cuenta para el patrimonio neto
@@ -911,7 +905,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
             currency={currency}
           />
           <Text className="text-text-muted text-xs">
-            Te avisamos si el saldo cae por debajo de este monto. Déjalo en 0 para no recibir aviso.
+            Te avisamos si el saldo cae por debajo de este monto. Dejalo en 0 para no recibir aviso.
           </Text>
         </View>
 
@@ -989,7 +983,7 @@ export function WalletForm({ walletId }: WalletFormProps) {
         {editing && splittingOpen ? (
           <View className="gap-3 rounded-2xl bg-surface-2 p-3">
             <Text className="text-text text-sm">
-              Crea una cuenta nueva con el saldo y los movimientos de &quot;{name}&quot;, y deja a &quot;{name}&quot;
+              Creá una cuenta nueva con el saldo y los movimientos de &quot;{name}&quot;, y dejá a &quot;{name}&quot;
               en 0 -- pasa a ser solo un grupo que suma sus cuentas. Útil para agruparla con otras
               carteras después.
             </Text>
@@ -1042,8 +1036,8 @@ export function WalletForm({ walletId }: WalletFormProps) {
             </View>
           </View>
         ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   );
 }
 
@@ -1110,8 +1104,8 @@ function GoalDateField({
           {perMonth == null
             ? 'Esa fecha ya pasó.'
             : perMonth === 0
-              ? 'Ya tienes lo de esta meta.'
-              : `Aparta ${formatMoney(perMonth, currency)} al mes para llegar en ${goalMonth(value)}.`}
+              ? 'Ya tenés lo de esta meta.'
+              : `Apartá ${formatMoney(perMonth, currency)} al mes para llegar en ${goalMonth(value)}.`}
         </Text>
         <Pressable
           onPress={() => {
@@ -1178,7 +1172,7 @@ function GoalProjectionCard({
         {data.months_to_goal === 1 ? 'mes' : 'meses'}
       </Text>
       <Text className="text-text-muted text-xs">
-        ~{formatMoney(data.monthly_rate, currency)}/mes · {debt ? 'debes' : 'faltan'}{' '}
+        ~{formatMoney(data.monthly_rate, currency)}/mes · {debt ? 'debés' : 'faltan'}{' '}
         {formatMoney(data.remaining, currency)}
         {py ? ` · ${formatYearMonth({ year: py, month: pm })}` : ''}
       </Text>

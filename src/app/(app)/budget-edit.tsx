@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import {
@@ -15,6 +15,8 @@ import {
 } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
 import type { BudgetPeriod, Category, ISODate } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
+import { useKeyboardDone } from '@/components/ui/KeyboardDone';
 import { Button } from '@/components/ui/Button';
 import { CategoryAvatar } from '@/components/ui/CategoryAvatar';
 import { Icon } from '@/components/ui/Icon';
@@ -24,6 +26,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Select } from '@/components/ui/Select';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
+import { toast } from '@/store/snackbar';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 import { todayISO } from '@/lib/date';
@@ -171,6 +174,7 @@ export default function BudgetEditScreen() {
     }
     try {
       await Promise.all(ops);
+      toast('Presupuesto guardado.');
       dismissModal();
     } catch (err) {
       setFormError(errorMessage(err, 'No se pudieron guardar los presupuestos.'));
@@ -195,10 +199,7 @@ export default function BudgetEditScreen() {
           />
         </>
       ) : null}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-      >
+      <View className="flex-1">
         {loading ? (
           <LoadingState />
         ) : categoriesQ.isError || budgetsQ.isError ? (
@@ -213,19 +214,18 @@ export default function BudgetEditScreen() {
           />
         ) : groups.length === 0 ? (
           <Text className="text-text-muted py-6 text-center text-sm">
-            Primero crea grupos de gasto en Herramientas → Categorías.
+            Primero creá grupos de gasto en Herramientas → Categorías.
           </Text>
         ) : (
           <>
-            <ScrollView
+            <FormScroll
               className="flex-1"
               contentContainerClassName="gap-1 py-2"
-              keyboardShouldPersistTaps="handled"
             >
               <Text className="text-text-muted px-1 pb-2 text-xs">
                 Monto por subcategoría (un grupo con subcategorías muestra la suma de las suyas;
                 uno sin subcategorías se presupuesta directo). Se aplica también a los próximos períodos, hasta que edites uno distinto.
-                Deja en blanco (o 0) para quitarlo de este período.
+                Dejá en blanco (o 0) para quitarlo de este período.
               </Text>
               {groups.map((g) => {
                 const shownSubcats = shownSubcatsByGroup.get(g.id) ?? [];
@@ -289,7 +289,7 @@ export default function BudgetEditScreen() {
                   </View>
                 );
               })}
-            </ScrollView>
+            </FormScroll>
 
             {formError ? (
               <Text className="text-expense px-1 pb-2 text-sm">{formError}</Text>
@@ -304,7 +304,7 @@ export default function BudgetEditScreen() {
             </View>
           </>
         )}
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }
@@ -329,6 +329,7 @@ function BudgetRow({
    * subcategorías, se muestra pero no se puede tocar. */
   readOnly?: boolean;
 }) {
+  const { inputAccessoryViewID, doneBar } = useKeyboardDone('decimal-pad');
   const colors = useColors();
   return (
     <View
@@ -377,12 +378,15 @@ function BudgetRow({
             value={value}
             onChangeText={(t) => onChange?.(t.replace(/[^0-9.,]/g, ''))}
             keyboardType="decimal-pad"
+            inputAccessoryViewID={inputAccessoryViewID}
             placeholder="0.00"
             placeholderTextColor="#6B7480"
-            style={{ width: 84, minWidth: 0 }}
-            className="text-text h-10 text-right text-base"
+            // Tamaño sin `text-base`: su alto de línea baja el texto en iOS.
+            style={{ width: 84, minWidth: 0, fontSize: 16 }}
+            className="text-text h-10 text-right"
           />
         )}
+        {readOnly ? null : doneBar}
       </View>
     </View>
   );

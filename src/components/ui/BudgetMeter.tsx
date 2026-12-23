@@ -128,9 +128,10 @@ export function BudgetMeter({
             }}
           >
             {isLg ? (
-              <View style={{ position: 'absolute', top: -17, left: '50%', transform: [{ translateX: -15 }] }}>
+              // Ancho propio: el pin mide 2px y en nativo el texto se ajustaba a eso.
+              <View style={{ position: 'absolute', top: -17, left: -29, width: 60, alignItems: 'center' }}>
                 <View style={{ backgroundColor: colors.primary, borderRadius: 2, paddingHorizontal: 3, paddingVertical: 1 }}>
-                  <Text style={{ fontFamily: mono.semibold, fontSize: 8.5, letterSpacing: 0.4, color: colors.primaryFg }}>
+                  <Text numberOfLines={1} style={{ fontFamily: mono.semibold, fontSize: 8.5, letterSpacing: 0.4, color: colors.primaryFg }}>
                     LÍMITE
                   </Text>
                 </View>
@@ -147,11 +148,23 @@ export function BudgetMeter({
       ) : null}
 
       {showTicks && !noBudget ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View>
           <Text style={{ fontFamily: mono.regular, fontSize: 10, color: colors.textMuted }}>
             {formatMoney(0, currency)}
           </Text>
-          <Text style={{ fontFamily: mono.regular, fontSize: 10, color: colors.textMuted }}>
+          {/* Centrado bajo el pin del límite, no en el extremo de la pista. */}
+          <Text
+            numberOfLines={1}
+            style={{
+              position: 'absolute',
+              left: `${2 * LIMIT_POS - 100}%`,
+              right: 0,
+              textAlign: 'center',
+              fontFamily: mono.regular,
+              fontSize: 10,
+              color: colors.textMuted,
+            }}
+          >
             {formatMoney(budgeted, currency)}
           </Text>
         </View>

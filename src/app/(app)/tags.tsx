@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useCreateTag, useDeleteTag, useTagSummary, useUpdateTag } from '@/api/queries';
 import type { TagSummary } from '@/api/types';
 import { errorMessage } from '@/api/errors';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Money } from '@/components/ui/Money';
@@ -103,9 +104,8 @@ export default function TagsScreen() {
         </Text>
       </Pressable>
 
-      <ScrollView
+      <FormScroll
         contentContainerClassName="gap-3 py-2"
-        keyboardShouldPersistTaps="handled"
         refreshControl={refresh}
       >
         {adding ? (
@@ -164,7 +164,7 @@ export default function TagsScreen() {
             ))}
           </Card>
         )}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

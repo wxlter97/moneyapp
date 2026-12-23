@@ -72,7 +72,7 @@ export default function InstallmentsScreen() {
         ) : items.length === 0 ? (
           <EmptyState
             title="Sin compras a plazo"
-            hint="Registra una compra en cuotas para seguir cuánto te falta."
+            hint="Registrá una compra en cuotas para seguir cuánto te falta."
           />
         ) : (
           items.map((p) => {

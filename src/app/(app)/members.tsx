@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import {
@@ -15,6 +15,7 @@ import {
 import { isInvitation } from '@/api/resources';
 import { errorMessage } from '@/api/errors';
 import type { Membership } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -177,9 +178,8 @@ export default function MembersScreen() {
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Miembros" />
 
-      <ScrollView
+      <FormScroll
         contentContainerClassName="gap-4 py-2"
-        keyboardShouldPersistTaps="handled"
         refreshControl={refresh}
       >
         {membershipsQ.isLoading ? (
@@ -426,7 +426,7 @@ export default function MembersScreen() {
             )}
           </Card>
         ) : null}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

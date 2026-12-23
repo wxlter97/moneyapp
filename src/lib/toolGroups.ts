@@ -163,14 +163,14 @@ export const TOOL_GROUPS: ToolGroup[] = [
       {
         icon: 'card',
         label: 'Estado de cuenta',
-        hint: 'Cuánto debes en tus tarjetas',
+        hint: 'Cuánto debés en tus tarjetas',
         onPress: () => router.push('/statements'),
         feature: 'statements',
       },
       {
         icon: 'camera',
         label: 'Leer estado de cuenta',
-        hint: 'Sube el PDF del banco: crea la cartera y sus movimientos',
+        hint: 'Subí el PDF del banco: crea la cartera y sus movimientos',
         onPress: () => router.push('/statement-scan'),
       },
       {
@@ -208,7 +208,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
       {
         icon: 'download',
         label: 'Exportar datos',
-        hint: 'Descarga en CSV',
+        hint: 'Descargá en CSV',
         onPress: () => router.push('/export'),
       },
       {

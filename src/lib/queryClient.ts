@@ -1,5 +1,12 @@
-import { QueryClient } from '@tanstack/react-query';
+import { focusManager, QueryClient } from '@tanstack/react-query';
 import axios from 'axios';
+import { AppState, Platform } from 'react-native';
+
+// En web, React Query ya se entera solo de que la ventana volvió al frente; en
+// nativo hay que decírselo.
+if (Platform.OS !== 'web') {
+  AppState.addEventListener('change', (next) => focusManager.setFocused(next === 'active'));
+}
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,7 +25,9 @@ export const queryClient = new QueryClient({
         }
         return failureCount < 2;
       },
-      refetchOnWindowFocus: false,
+      // Al volver a la app se pide de nuevo lo que tenga más de `staleTime`: en el
+      // teléfono puede quedar abierta días.
+      refetchOnWindowFocus: true,
     },
     mutations: {
       retry: false,

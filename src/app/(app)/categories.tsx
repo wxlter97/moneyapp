@@ -94,7 +94,7 @@ export default function CategoriesScreen() {
           <>
             <EmptyState
               title="Sin categorías"
-              hint="Crea grupos y, dentro, las subcategorías que uses."
+              hint="Creá grupos y, dentro, las subcategorías que uses."
             />
             <NewGroupButton type="expense" label="+ Nuevo grupo de gasto" />
             <NewGroupButton type="income" label="+ Nuevo grupo de ingreso" />

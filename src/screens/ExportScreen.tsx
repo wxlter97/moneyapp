@@ -39,7 +39,7 @@ export default function ExportScreen() {
         ) : (
           <>
             <Text className="text-text-muted text-sm">
-              Descarga todas tus transacciones ({items.length}) en un archivo CSV, con
+              Descargá todas tus transacciones ({items.length}) en un archivo CSV, con
               fecha, tipo, categoría, cartera, monto y nota.
             </Text>
 

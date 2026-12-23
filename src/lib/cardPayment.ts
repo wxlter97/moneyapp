@@ -41,20 +41,20 @@ export function paymentHeadline(g: PaymentGuidance): PaymentHeadline {
     case 'due':
       return {
         tone: 'warning',
-        title: ['Paga ', { money: amount }, g.due_date ? ` antes del ${formatShortDate(g.due_date)}` : ''],
-        sub: g.days_left != null ? [`${daysText(g.days_left)} · así no pagas intereses`] : ['Así no pagas intereses'],
+        title: ['Pagá ', { money: amount }, g.due_date ? ` antes del ${formatShortDate(g.due_date)}` : ''],
+        sub: g.days_left != null ? [`${daysText(g.days_left)} · así no pagás intereses`] : ['Así no pagás intereses'],
       };
     case 'overdue':
       return {
         tone: 'expense',
-        title: ['Vencido: paga ', { money: amount }, ' hoy'],
+        title: ['Vencido: pagá ', { money: amount }, ' hoy'],
         sub: g.due_date ? [`Venció el ${formatShortDate(g.due_date)}`] : null,
       };
     case 'financed':
       return {
         tone: 'warning',
         title: ['Quedan ', { money: amount }, ' generando intereses'],
-        sub: ['Cubriste el mínimo a tiempo; paga el resto cuanto antes'],
+        sub: ['Cubriste el mínimo a tiempo; pagá el resto cuanto antes'],
       };
     case 'paid':
       return {

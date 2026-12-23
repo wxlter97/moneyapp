@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useCanAfford, useCategories, useWallets } from '@/api/queries';
 import type { CanAfford } from '@/api/types';
 import { CategoryGrid } from '@/components/CategoryGrid';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { AmountInput } from '@/components/ui/AmountInput';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -63,7 +64,7 @@ export default function CanAffordScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="¿Me alcanza?" />
-      <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         <Text className="text-text-muted text-sm">
           Poné cuánto vas a gastar y te decimos cómo queda tu presupuesto, contando lo que ya
           tenés programado hasta fin de período.
@@ -135,7 +136,7 @@ export default function CanAffordScreen() {
             }
           />
         ) : null}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

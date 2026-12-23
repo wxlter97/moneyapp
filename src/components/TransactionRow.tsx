@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
@@ -75,6 +76,9 @@ export function TransactionRow({
     (s) => s.workspaces.find((w) => w.id === s.activeId)?.base_currency,
   );
   const hideCurrency = !!baseCurrency && txn.currency === baseCurrency;
+  // Dentro de una hoja modal, iOS no cancela el toque cuando empieza el
+  // deslizamiento: sin esto, soltar la fila abría además «Editar».
+  const swiping = useRef(false);
   const press = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
 
@@ -148,9 +152,12 @@ export function TransactionRow({
     // recuadro de otro tono flotando dentro de la card.
     <Animated.View style={[pressStyle, { backgroundColor: colors.surface }]}>
       <Pressable
-        onPress={onPress}
+        onPress={() => {
+          if (!swiping.current) onPress?.();
+        }}
         disabled={!onPress}
         onPressIn={() => {
+          swiping.current = false;
           if (!onPress) return;
           press.set(withSpring(0.98, { damping: 16, stiffness: 320 }));
         }}
@@ -235,6 +242,12 @@ export function TransactionRow({
       friction={2}
       rightThreshold={44}
       overshootFriction={8}
+      onSwipeableOpenStartDrag={() => {
+        swiping.current = true;
+      }}
+      onSwipeableCloseStartDrag={() => {
+        swiping.current = true;
+      }}
       renderRightActions={(progress) => (
         <SwipeDeleteAction progress={progress} onPress={onSwipeDelete} />
       )}

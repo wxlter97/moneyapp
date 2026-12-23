@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import {
   useAIStatus,
@@ -18,6 +18,7 @@ import type {
   Wallet,
   WalletInput,
 } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -86,7 +87,7 @@ export default function StatementScanScreen() {
   async function onPick(source: 'camera' | 'library' | 'document') {
     setError(null);
     if (target === 'existing' && !walletId) {
-      setError('Elige primero la cartera a la que van los movimientos.');
+      setError('Elegí primero la cartera a la que van los movimientos.');
       return;
     }
     const file: PickedFile | null =
@@ -109,7 +110,7 @@ export default function StatementScanScreen() {
     } catch (err) {
       haptics.error();
       setError(
-        errorMessage(err, 'No se pudo leer el estado de cuenta. Prueba de nuevo o cárgalo a mano.'),
+        errorMessage(err, 'No se pudo leer el estado de cuenta. Probá de nuevo o cargalo a mano.'),
       );
     }
   }
@@ -138,10 +139,10 @@ export default function StatementScanScreen() {
   // ---- Paso 1: elegir destino y archivo ---------------------------------
   if (!candidate) {
     return (
-      <ScrollView contentContainerClassName="gap-4 py-3" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-3">
         <Text className="text-text-muted text-sm">
-          Sube el estado de cuenta de tu banco (PDF o foto). Leemos los datos y los movimientos; tú
-          revisas todo antes de que se cree nada.
+          Subí el estado de cuenta de tu banco (PDF o foto). Leemos los datos y los movimientos; vos
+          revisás todo antes de que se cree nada.
         </Text>
 
         <Segmented<Target>
@@ -159,7 +160,7 @@ export default function StatementScanScreen() {
             value={walletId}
             onChange={setWalletId}
             options={wallets.map((w) => ({ value: w.id, label: w.name }))}
-            placeholder="Elige una cartera"
+            placeholder="Elegí una cartera"
           />
         ) : (
           <Text className="text-text-muted text-xs">
@@ -215,7 +216,7 @@ export default function StatementScanScreen() {
           </Text>
         ) : null}
         {error ? <Text className="text-expense text-sm">{error}</Text> : null}
-      </ScrollView>
+      </FormScroll>
     );
   }
 
@@ -280,7 +281,7 @@ export default function StatementScanScreen() {
         setFailedCount(result.failed.length);
         setError(
           `Se importaron ${result.created} movimientos y ${result.failed.length} fallaron. ` +
-            'Revisa la cartera antes de volver a intentarlo para no duplicar.',
+            'Revisá la cartera antes de volver a intentarlo para no duplicar.',
         );
         return;
       }
@@ -311,7 +312,7 @@ export default function StatementScanScreen() {
   }
 
   return (
-    <ScrollView contentContainerClassName="gap-4 py-3 pb-10" keyboardShouldPersistTaps="handled">
+    <FormScroll contentContainerClassName="gap-4 py-3 pb-10">
       <Card title="Lo que se leyó">
         <View className="gap-1.5">
           <ReadRow label="Banco" value={w.bank} review={low('bank')} />
@@ -326,7 +327,7 @@ export default function StatementScanScreen() {
             review={low('period_end')}
           />
           <ReadRow
-            label={w.purpose === 'debt' ? 'Total del estado (debes)' : 'Total del estado'}
+            label={w.purpose === 'debt' ? 'Total del estado (debés)' : 'Total del estado'}
             value={w.closing_balance != null ? formatMoney(w.closing_balance, w.currency) : null}
             review={low('closing_balance')}
           />
@@ -352,7 +353,7 @@ export default function StatementScanScreen() {
           ) : null}
         </View>
         <Text className="text-text-muted mt-2 text-xs">
-          Lo marcado «revisar» no se leyó bien: confírmalo contra tu estado de cuenta.
+          Lo marcado «revisar» no se leyó bien: confirmalo contra tu estado de cuenta.
         </Text>
       </Card>
 
@@ -390,7 +391,7 @@ export default function StatementScanScreen() {
       >
         {txns.length === 0 ? (
           <Text className="text-text-muted text-sm">
-            No se pudieron leer movimientos. Puedes crear la cartera igual.
+            No se pudieron leer movimientos. Podés crear la cartera igual.
           </Text>
         ) : (
           <View>
@@ -443,7 +444,7 @@ export default function StatementScanScreen() {
           value={defaultExpenseCat}
           onChange={setDefaultExpenseCat}
           options={categoryOptions('expense')}
-          placeholder="Elige una categoría"
+          placeholder="Elegí una categoría"
         />
       ) : null}
       {needsIncomeCat ? (
@@ -452,7 +453,7 @@ export default function StatementScanScreen() {
           value={defaultIncomeCat}
           onChange={setDefaultIncomeCat}
           options={categoryOptions('income')}
-          placeholder="Elige una categoría"
+          placeholder="Elegí una categoría"
         />
       ) : null}
 
@@ -483,7 +484,7 @@ export default function StatementScanScreen() {
         loading={busy}
       />
       <Button label="Empezar de nuevo" variant="ghost" onPress={reset} disabled={busy} />
-    </ScrollView>
+    </FormScroll>
   );
 }
 

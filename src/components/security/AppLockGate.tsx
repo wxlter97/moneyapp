@@ -28,6 +28,14 @@ export function AppLockGate({ children }: { children: ReactNode }) {
   const [covered, setCovered] = useState(false);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
 
+  // Los avisos (snackbar) también flotan sobre todo: no deben verse con la app bloqueada.
+  useEffect(() => {
+    useSecurityStore.setState({ locked: locked || covered });
+    return () => {
+      useSecurityStore.setState({ locked: false });
+    };
+  }, [locked, covered]);
+
   useEffect(() => {
     isBiometricAvailable().then(setBiometricAvailable);
   }, []);

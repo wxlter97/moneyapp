@@ -91,7 +91,7 @@ it('cada cartera se ofrece con su saldo, salvo con los montos ocultos', () => {
   expect(walletOption(mockWallets[0]).detail).toMatch(/1,250\.50/);
   expect(walletOption(mockWallets[0], true).detail).toBe('••••••');
   const card = walletOption(wallet({ kind: 'credit', purpose: 'debt', current_balance: '-80.00' }));
-  expect(card).toMatchObject({ detail: expect.stringMatching(/^Debes .*80\.00/), detailTone: 'expense' });
+  expect(card).toMatchObject({ detail: expect.stringMatching(/^Debés .*80\.00/), detailTone: 'expense' });
 });
 
 it('un gasto en una categoría de ahorro se puede pasar a la cartera de ahorro', async () => {

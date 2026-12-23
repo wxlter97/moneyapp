@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import {
   useDeleteExchangeRate,
@@ -11,6 +11,7 @@ import {
 import { errorMessage } from '@/api/errors';
 import type { ExchangeRate } from '@/api/types';
 import { ProFeatureGate } from '@/components/ProFeatureGate';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ModalHeader } from '@/components/ui/ModalHeader';
@@ -78,7 +79,7 @@ export default function CurrenciesScreen() {
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Monedas" />
 
-      <ScrollView contentContainerClassName="gap-4 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-4 py-2">
         <Card title="Moneda base">
           <Text className="text-text-muted mb-3 text-sm leading-5">
             El patrimonio neto, el presupuesto y el flujo de caja se muestran en
@@ -151,7 +152,7 @@ export default function CurrenciesScreen() {
             ))}
           </Card>
         ) : null}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

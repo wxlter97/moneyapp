@@ -39,8 +39,8 @@ const text = (guidance: PaymentGuidance) => {
 describe('paymentHeadline', () => {
   it('antes de la fecha límite: paga X antes del día', () => {
     const t = text(g());
-    expect(t.title).toBe(`Paga ${formatMoney(200, 'USD')} antes del 20 oct`);
-    expect(t.sub).toBe('Faltan 4 días · así no pagas intereses');
+    expect(t.title).toBe(`Pagá ${formatMoney(200, 'USD')} antes del 20 oct`);
+    expect(t.sub).toBe('Faltan 4 días · así no pagás intereses');
   });
 
   it('vence hoy / mañana', () => {
@@ -50,7 +50,7 @@ describe('paymentHeadline', () => {
 
   it('vencido', () => {
     const t = text(g({ phase: 'overdue', days_left: -2 }));
-    expect(t.title).toBe(`Vencido: paga ${formatMoney(200, 'USD')} hoy`);
+    expect(t.title).toBe(`Vencido: pagá ${formatMoney(200, 'USD')} hoy`);
     expect(t.tone).toBe('expense');
   });
 

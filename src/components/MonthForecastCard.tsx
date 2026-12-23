@@ -32,7 +32,7 @@ function Forecast({ data, currency }: { data: MonthForecast; currency: string })
   const tooFast = data.daily_pace != null && pace > safe + 0.005;
 
   return (
-    <Card title="Cómo cierras el mes">
+    <Card title="Cómo cerrás el mes">
       <Pressable
         onPress={() => {
           haptics.tap();
@@ -45,12 +45,12 @@ function Forecast({ data, currency }: { data: MonthForecast; currency: string })
       >
         {closing == null ? (
           <Text className="text-text-muted text-sm">
-            Con una semana de movimientos podré decirte con cuánto cierras.
+            Con una semana de movimientos podré decirte con cuánto cerrás.
           </Text>
         ) : (
           <View className="gap-0.5">
             <Text className="text-text-muted text-xs">
-              {closing < 0 ? 'A este ritmo te van a faltar' : 'A este ritmo cierras con'}
+              {closing < 0 ? 'A este ritmo te van a faltar' : 'A este ritmo cerrás con'}
             </Text>
             <Money
               hero
@@ -72,14 +72,14 @@ function Forecast({ data, currency }: { data: MonthForecast; currency: string })
           <Text className="text-text min-w-0 flex-1 text-sm">
             {safe > 0 ? (
               <>
-                Puedes gastar{' '}
+                Podés gastar{' '}
                 <Money value={safe} currency={currency} masked={masked} className="text-sm font-semibold" /> al día
                 {data.safe_daily_basis === 'budget' ? ' sin pasarte del presupuesto' : ''}
               </>
             ) : data.safe_daily_basis === 'budget' ? (
               'Ya usaste tu presupuesto'
             ) : (
-              'Lo que tienes ya está comprometido'
+              'Lo que tenés ya está comprometido'
             )}
             {data.daily_pace != null ? (
               <Text className="text-text-muted">
@@ -93,7 +93,7 @@ function Forecast({ data, currency }: { data: MonthForecast; currency: string })
 
       {open ? (
         <View className="mt-3 gap-2 border-t border-border/60 pt-3">
-          <Line {...money} label="Tienes hoy" hint="Menos lo que debes en tarjetas" value={toNumber(data.available)} />
+          <Line {...money} label="Tenés hoy" hint="Menos lo que debés en tarjetas" value={toNumber(data.available)} />
           <Line {...money} label="Por entrar" value={toNumber(data.income)} signed />
           <Line {...money} label="Pagos pendientes" hint="Recurrentes, cuotas y deudas" value={-toNumber(data.bills)} signed />
           <Line {...money} label="Ahorro por apartar" value={-toNumber(data.savings)} signed />

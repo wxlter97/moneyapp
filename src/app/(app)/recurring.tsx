@@ -69,7 +69,7 @@ export default function RecurringScreen() {
         ) : items.length === 0 ? (
           <EmptyState
             title="Sin recurrentes"
-            hint="Añade tus suscripciones y pagos fijos para verlos en Programado."
+            hint="Agregá tus suscripciones y pagos fijos para verlos en Programado."
           />
         ) : (
           <Card>

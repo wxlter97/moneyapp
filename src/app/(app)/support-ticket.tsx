@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { useReplySupportTicket, useSupportTicket } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
 import type { SupportTicketMessage, SupportTicketStatus, SupportTicketType } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ModalHeader } from '@/components/ui/ModalHeader';
@@ -87,7 +88,7 @@ export default function SupportTicketScreen() {
   return (
     <Screen edges={['top', 'bottom']} variant="drawer">
       <ModalHeader title={ticket.subject} />
-      <ScrollView contentContainerClassName="gap-3 py-2" keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerClassName="gap-3 py-2">
         <Card>
           <Text className="text-text-muted text-xs">
             {TYPE_LABEL[ticket.type]} · {STATUS_LABEL[ticket.status]} · {formatDateTime(ticket.created_at)}
@@ -117,7 +118,7 @@ export default function SupportTicketScreen() {
             onPress={onReply}
           />
         </View>
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

@@ -1,7 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
-import { haptics } from '@/lib/haptics';
+import { PadKey } from '@/components/ui/PadKey';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 
@@ -26,17 +26,13 @@ export function PinPad({ onDigit, onBackspace, disabled }: PinPadProps) {
         key === '' ? (
           <View key={i} className="w-1/3 py-5" />
         ) : (
-          <Pressable
+          <PadKey
             key={i}
             disabled={disabled}
-            onPress={() => {
-              haptics.selection();
-              if (key === 'back') onBackspace();
-              else onDigit(key);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={key === 'back' ? 'Borrar' : key}
-            className="w-1/3 items-center justify-center py-5 active:opacity-50"
+            label={key === 'back' ? 'Borrar' : key}
+            onKey={() => (key === 'back' ? onBackspace() : onDigit(key))}
+            style={{ paddingVertical: 20 }}
+            pressedStyle={{ opacity: 0.4 }}
           >
             {key === 'back' ? (
               <Icon name="backspace" size={22} color={colors.text} />
@@ -45,7 +41,7 @@ export function PinPad({ onDigit, onBackspace, disabled }: PinPadProps) {
                 {key}
               </Text>
             )}
-          </Pressable>
+          </PadKey>
         ),
       )}
     </View>

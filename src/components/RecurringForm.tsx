@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
 
 import {
   useCategories,
@@ -17,6 +17,7 @@ import {
   type RecurringExpenseInput,
   type TransactionType,
 } from '@/api/types';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { dismissModal } from '@/components/ui/ModalHeader';
 import { AmountInput } from '@/components/ui/AmountInput';
 import { Button } from '@/components/ui/Button';
@@ -26,6 +27,7 @@ import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
+import { toast } from '@/store/snackbar';
 import { useUIStore } from '@/store/ui';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
@@ -139,6 +141,7 @@ export function RecurringForm({ recurringId }: { recurringId?: string }) {
     try {
       if (editing) await update.mutateAsync({ id: recurringId!, input: payload });
       else await create.mutateAsync(payload);
+      toast(editing ? 'Cambios guardados.' : 'Recurrente creado.');
       dismissModal();
     } catch (err) {
       setFields(fieldErrors(err));
@@ -150,6 +153,7 @@ export function RecurringForm({ recurringId }: { recurringId?: string }) {
     if (!recurringId) return;
     try {
       await remove.mutateAsync(recurringId);
+      toast('Recurrente eliminado.');
       dismissModal();
     } catch (err) {
       setConfirmingDelete(false);
@@ -165,11 +169,8 @@ export function RecurringForm({ recurringId }: { recurringId?: string }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1"
-    >
-      <ScrollView contentContainerClassName="gap-4 py-3" keyboardShouldPersistTaps="handled">
+    <View className="flex-1">
+      <FormScroll contentContainerClassName="gap-4 py-3">
         <Segmented
           value={type}
           onChange={onChangeType}
@@ -293,7 +294,7 @@ export function RecurringForm({ recurringId }: { recurringId?: string }) {
             </View>
           </View>
         ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   );
 }

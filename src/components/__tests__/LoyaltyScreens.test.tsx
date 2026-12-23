@@ -98,7 +98,7 @@ describe('Recompensas (lista)', () => {
   it('sin tarjetas con recompensas explica cómo empezar', async () => {
     mockSummary.mockReturnValue(summaryOf([]));
     await render(<LoyaltyScreen />);
-    expect(screen.getByText(/Todavía no tienes tarjetas con recompensas/)).toBeTruthy();
+    expect(screen.getByText(/Todavía no tenés tarjetas con recompensas/)).toBeTruthy();
   });
 });
 
