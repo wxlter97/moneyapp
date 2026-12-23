@@ -110,7 +110,7 @@ Expo Router.
 ### Probar en un iPhone sin cuenta de pago
 
 Hace falta Xcode (con tu Apple ID en Settings → Accounts) y CocoaPods. Conecta el
-iPhone por cable, con el Modo de desarrollador activado, y ejecuta `npm run iphone`.
+iPhone por cable, con el Modo de desarrollador activado, cierra Xcode y ejecuta `npm run iphone`.
 Usa el servidor real. No recibe push y caduca a los 7 días: se renueva con el mismo
 comando. La variante está en `app.config.js` (`APP_VARIANT=prueba`).
 
