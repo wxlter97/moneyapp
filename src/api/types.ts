@@ -31,6 +31,8 @@ export interface TransactionTotals {
   currency: string;
   income: string;
   expenses: string;
+  /** Lo apartado menos lo retirado: ni ingreso ni gasto. */
+  savings: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -432,6 +434,8 @@ export interface Category {
   /** Si el sobrante de presupuesto rueda al período siguiente (provisión
    * acumulada). Apagado = lo que sobra se pierde al cerrar el período. */
   rollover_surplus: boolean;
+  /** Lo registrado acá se ahorró, no se gastó; su presupuesto es una meta. */
+  is_savings: boolean;
   created_at: ISODateTime;
   updated_at: ISODateTime;
 }
@@ -446,6 +450,7 @@ export interface CategoryInput {
   sort_order?: number;
   category_type?: UUID | null;
   rollover_surplus?: boolean;
+  is_savings?: boolean;
 }
 
 export type TransactionSource =
@@ -491,6 +496,9 @@ export interface Transaction {
   /** Sólo poblado en el gasto ya reembolsado -- el id de la transacción de
    * ingreso que lo reembolsó. */
   refund_transaction_id: UUID | null;
+  /** Si aparta dinero en un ahorro (`in`) o lo saca (`out`). Con `in`, un
+   * `type: 'expense'` no es un gasto de verdad. */
+  savings_flow: 'in' | 'out' | null;
   /** Compartido por todas las partes de una transacción dividida; null si no lo está. */
   split_group: UUID | null;
   /** Quién puso el dinero, si se dividió entre personas (ver `shares`); null
@@ -1032,6 +1040,8 @@ export interface BudgetRow {
   spent: Money;
   remaining: Money;
   provision: Money;
+  /** Meta de ahorro: `spent` es lo apartado, y pasarse es bueno. */
+  is_savings: boolean;
 }
 
 /** Fila agregada por grupo de presupuesto (categoría sin padre). */
@@ -1039,6 +1049,7 @@ export interface BudgetGroup {
   /** null cuando el grupo es una categoría suelta sin subcategorías. */
   group: UUID | null;
   group_name: string;
+  is_savings: boolean;
   budgeted: Money;
   spent: Money;
   remaining: Money;
@@ -1051,7 +1062,9 @@ export interface BudgetReport {
   base_currency: string;
   rows: BudgetRow[];
   groups: BudgetGroup[];
+  /** Sólo gasto; las metas de ahorro van en `savings`. */
   totals: { budgeted: Money; spent: Money; remaining: Money };
+  savings: { budgeted: Money; spent: Money; remaining: Money };
 }
 
 // ---------------------------------------------------------------------------
@@ -1088,6 +1101,8 @@ export interface CashflowPoint {
   income: Money;
   expenses: Money;
   net: Money;
+  /** Lo apartado menos lo retirado; no está en `income` ni en `expenses`. */
+  savings: Money;
 }
 
 export interface SpendRow {
@@ -1336,6 +1351,7 @@ export interface TransactionBreakdown {
     currency: string;
     income: Money;
     expenses: Money;
+    savings: Money;
     count: number;
   }[];
 }

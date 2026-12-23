@@ -15,6 +15,7 @@ const row = (overrides: Partial<BudgetRow>): BudgetRow => ({
   spent: '0.00',
   remaining: '0.00',
   provision: '0.00',
+  is_savings: false,
   ...overrides,
 });
 

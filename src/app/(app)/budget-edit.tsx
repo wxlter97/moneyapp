@@ -76,7 +76,8 @@ export default function BudgetEditScreen() {
   const spentByCat = useMemo(() => {
     const map = new Map<string, number>();
     for (const g of reportQ.data?.groups ?? []) {
-      if (g.group) map.set(g.group, toNumber(g.spent));
+      // Un grupo que mezcla ahorro y gasto viene en dos partes.
+      if (g.group) map.set(g.group, (map.get(g.group) ?? 0) + toNumber(g.spent));
       for (const r of g.rows) map.set(r.category, toNumber(r.spent));
     }
     return map;
@@ -343,10 +344,13 @@ function BudgetRow({
           numberOfLines={1}
         >
           {category.name}
+          {category.is_savings ? (
+            <Text className="text-income text-[11px]"> · meta de ahorro</Text>
+          ) : null}
         </Text>
         {spent > 0 ? (
           <Text className="text-text-muted text-[11px]">
-            gastado <Money value={spent} tone="muted" />
+            {category.is_savings ? 'ahorrado' : 'gastado'} <Money value={spent} tone="muted" />
           </Text>
         ) : null}
       </View>

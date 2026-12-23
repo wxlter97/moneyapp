@@ -17,7 +17,7 @@ import {
   useUpdateTransaction,
   useUploadReceipt,
 } from '@/api/queries';
-import { useAssignableWallets, walletLabel } from '@/api/queries/lookups';
+import { useAssignableWallets, walletOption } from '@/api/queries/lookups';
 import { errorMessage, fieldErrors } from '@/api/errors';
 import type {
   LoyaltyCategoryRate,
@@ -52,6 +52,7 @@ import { todayISO } from '@/lib/date';
 import { autopayRate, matchMerchant, merchantOptions, pickRate, qualifies } from '@/lib/loyaltyRate';
 import { currencySymbol, formatMoney, formatNumber, toNumber } from '@/lib/money';
 import { useSnackbarStore } from '@/store/snackbar';
+import { useUIStore } from '@/store/ui';
 
 /** Precarga sin depender de una Transaction existente -- viene de un ítem
  * "Programado" (recurrente o cuota) que todavía no se registró. */
@@ -264,14 +265,14 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
     setPrefilled(true);
   }
 
+  const hideAmounts = useUIStore((s) => s.hideAmounts);
   const walletOptions = useMemo(
     () =>
       assignableWallets.map((a) => ({
-        value: a.id,
-        label: walletLabel(a),
+        ...walletOption(a, hideAmounts),
         hint: a.is_default ? 'por defecto' : a.visibility === 'private' ? 'privada' : undefined,
       })),
-    [assignableWallets],
+    [assignableWallets, hideAmounts],
   );
 
   const toWalletOptions = useMemo(
@@ -471,6 +472,23 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
     // ahí, editables, como cualquier otro dato tipeado).
     setAiFilled(null);
     if (next !== 'transfer') setToWalletId(null);
+  }
+
+  // Registrado como gasto, el dinero desaparece del saldo. Si hay una cartera de
+  // ahorro a donde moverlo, una transferencia lo conserva en el patrimonio.
+  const savingsWallets = assignableWallets.filter((w) => w.purpose === 'savings' && w.id !== walletId);
+  const categoryIsSavings = !!categoriesQ.data?.find((c) => c.id === categoryId)?.is_savings;
+  const offerSavingsTransfer =
+    type === 'expense' &&
+    savingsWallets.length > 0 &&
+    categoryIsSavings;
+
+  function moveToSavings() {
+    const category = categoryId;
+    onChangeType('transfer');
+    setCategoryId(category);
+    if (savingsWallets.length === 1) setToWalletId(savingsWallets[0].id);
+    else setOpenRow('to');
   }
 
   function toggleRow(row: Exclude<OpenRow, null>) {
@@ -828,6 +846,27 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
           ) : null}
         </View>
 
+        {offerSavingsTransfer ? (
+          <View className="gap-2 rounded-xl bg-surface-2 px-3 py-2.5">
+            <Text className="text-text-muted text-xs">
+              ¿Lo vas a guardar en una cartera de ahorro? Como transferencia, sigue contando en tu
+              patrimonio.
+            </Text>
+            <Pressable
+              onPress={() => {
+                haptics.selection();
+                moveToSavings();
+              }}
+              accessibilityRole="button"
+              className="active:opacity-60"
+            >
+              <Text className="text-primary text-sm" style={{ fontFamily: fonts.semibold }}>
+                Pasarlo a mi ahorro
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {benefitLines.length > 0 ? (
           <View className="gap-0.5 rounded-xl bg-income/10 px-3 py-2.5">
             <Text className="text-text-muted text-xs uppercase tracking-wide">Vas a ganar</Text>
@@ -968,12 +1007,14 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
           <View className="flex-row items-center justify-between rounded-xl bg-surface-2 px-3 py-2.5">
             <View className="flex-1 pr-2">
               <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
-                Cuenta para el presupuesto
+                {categoryIsSavings ? 'Cuenta para tu meta de ahorro' : 'Cuenta para el presupuesto'}
               </Text>
               {/* Una sola línea fija en vez de una que cambia según el
                   estado del switch -- misma info, sin pedir releerla
                   en cada toque. */}
-              <Text className="text-text-muted text-xs">Resta del presupuesto si está activo.</Text>
+              <Text className="text-text-muted text-xs">{categoryIsSavings
+                  ? 'Suma a la meta de esa categoría si está activo.'
+                  : 'Resta del presupuesto si está activo.'}</Text>
             </View>
             <Switch
               value={inBudget}

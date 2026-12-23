@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { haptics } from '@/lib/haptics';
 import { useColors } from '@/theme';
+import { mono } from '@/theme/typography';
 import { FadeInView } from './FadeInView';
 import { Icon } from './Icon';
 
@@ -10,6 +11,22 @@ export interface SelectOption {
   value: string;
   label: string;
   hint?: string;
+  /** Dato a la derecha (p. ej. el saldo de una cartera). */
+  detail?: string;
+  detailTone?: 'default' | 'expense';
+}
+
+export function OptionDetail({ option }: { option: SelectOption }) {
+  if (!option.detail) return null;
+  return (
+    <Text
+      className={`text-sm ${option.detailTone === 'expense' ? 'text-expense' : 'text-text-muted'}`}
+      style={{ fontFamily: mono.regular }}
+      numberOfLines={1}
+    >
+      {option.detail}
+    </Text>
+  );
 }
 
 interface SelectProps {
@@ -92,7 +109,10 @@ export function Select({
                         <Text className="text-text-muted text-xs">{item.hint}</Text>
                       ) : null}
                     </View>
-                    {item.value === value ? <Icon name="check" size={18} color={colors.primary} /> : null}
+                    <View className="flex-row items-center gap-2">
+                      <OptionDetail option={item} />
+                      {item.value === value ? <Icon name="check" size={18} color={colors.primary} /> : null}
+                    </View>
                   </Pressable>
                 ))
               )}

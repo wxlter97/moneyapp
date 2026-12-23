@@ -10,27 +10,39 @@ export interface TypeTotals {
   income: number;
   expenses: number;
   net: number;
+  /** Lo apartado menos lo retirado. */
+  savings: number;
+}
+
+/** Lo que un movimiento suma (o resta) a lo ahorrado; 0 si no es ahorro. */
+export function savingsAmount(t: Transaction): number {
+  if (t.savings_flow === 'in') return toNumber(t.amount);
+  return t.savings_flow === 'out' ? -toNumber(t.amount) : 0;
 }
 
 /**
  * Suma ingresos y gastos de una lista de transacciones usando `txn.type`.
- * Las transferencias no cuentan ni como ingreso ni como gasto.
+ * Las transferencias no cuentan ni como ingreso ni como gasto, y lo que se
+ * ahorra tampoco: va aparte, en `savings`.
  */
 export function summarizeByType(transactions: Transaction[]): TypeTotals {
   let income = 0;
   let expenses = 0;
+  let savings = 0;
   for (const t of transactions) {
     const amount = toNumber(t.amount);
     if (t.type === 'income') income += amount;
+    else if (t.savings_flow) savings += savingsAmount(t);
     else if (t.type === 'expense') expenses += amount;
   }
-  return { income, expenses, net: income - expenses };
+  return { income, expenses, net: income - expenses, savings };
 }
 
 export interface CategoryBreakdownRow {
   category: string | null;
   income: number;
   expenses: number;
+  savings: number;
   count: number;
 }
 
@@ -43,17 +55,23 @@ export function breakdownByCategory(
 ): CategoryBreakdownRow[] {
   const rows = new Map<string | null, CategoryBreakdownRow>();
   for (const t of transactions) {
-    if (t.currency !== currency || (t.type !== 'income' && t.type !== 'expense')) continue;
+    if (t.currency !== currency || (t.type === 'transfer' && !t.savings_flow)) continue;
     let row = rows.get(t.category);
     if (!row) {
-      row = { category: t.category, income: 0, expenses: 0, count: 0 };
+      row = { category: t.category, income: 0, expenses: 0, savings: 0, count: 0 };
       rows.set(t.category, row);
     }
     if (t.type === 'income') row.income += toNumber(t.amount);
+    else if (t.savings_flow) row.savings += savingsAmount(t);
     else row.expenses += toNumber(t.amount);
     row.count += 1;
   }
-  return [...rows.values()].sort((a, b) => b.income + b.expenses - (a.income + a.expenses));
+  return [...rows.values()].sort((a, b) => breakdownWeight(b) - breakdownWeight(a));
+}
+
+/** Cuánto pesa una fila del desglose, para ordenarla y dibujar su barra. */
+export function breakdownWeight(r: CategoryBreakdownRow): number {
+  return r.income + r.expenses + Math.abs(r.savings);
 }
 
 /**
@@ -63,7 +81,7 @@ export function breakdownByCategory(
  * instante, igual que la lista.
  */
 export function totalsForCurrency(
-  server: { currency: string; income: string; expenses: string }[] | undefined,
+  server: { currency: string; income: string; expenses: string; savings?: string }[] | undefined,
   currency: string,
   pending: Transaction[] = [],
 ): TypeTotals {
@@ -71,7 +89,7 @@ export function totalsForCurrency(
   const gone = summarizeByType(pending.filter((t) => t.currency === currency));
   const income = Math.max(0, toNumber(row?.income) - gone.income);
   const expenses = Math.max(0, toNumber(row?.expenses) - gone.expenses);
-  return { income, expenses, net: income - expenses };
+  return { income, expenses, net: income - expenses, savings: toNumber(row?.savings) - gone.savings };
 }
 
 export interface DaySection {

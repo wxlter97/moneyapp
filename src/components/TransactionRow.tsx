@@ -80,6 +80,8 @@ export function TransactionRow({
 
   const isTransfer = txn.type === 'transfer';
   const isIncome = txn.type === 'income';
+  // Apartar dinero no es gastarlo: sin rojo, aunque se haya registrado como gasto.
+  const isSaving = txn.savings_flow === 'in';
   const badge = SOURCE_LABEL[txn.source];
 
   const signed = signedAmount(txn, perspectiveWalletId);
@@ -123,7 +125,7 @@ export function TransactionRow({
   const amountLabel = formatMoney(Math.abs(signed), txn.currency);
   const outOfBudget = txn.type === 'expense' && !txn.counts_toward_budget;
   const a11yLabel = [
-    isTransfer ? 'Transferencia' : isIncome ? 'Ingreso' : 'Gasto',
+    isTransfer ? 'Transferencia' : isSaving ? 'Ahorro' : isIncome ? 'Ingreso' : 'Gasto',
     isTransfer
       ? [txn.description, `${walletLabel(wallet)} a ${walletLabel(toWallet)}`].filter(Boolean).join(', ')
       : `${title}, ${walletLabel(wallet)}`,
@@ -188,7 +190,7 @@ export function TransactionRow({
             currency={txn.currency}
             hideCurrency={hideCurrency}
             parens
-            tone={isTransfer ? 'muted' : isIncome ? 'income' : 'expense'}
+            tone={isTransfer || isSaving ? 'muted' : isIncome ? 'income' : 'expense'}
             className="font-semibold"
             style={{ fontSize: 20, lineHeight: 24 }}
             numberOfLines={1}
@@ -207,6 +209,10 @@ export function TransactionRow({
           ) : txn.is_refunded ? (
             <View className="rounded-full bg-surface-2 px-2 py-0.5">
               <Text className="text-income text-[10px] uppercase tracking-wide">reembolsado</Text>
+            </View>
+          ) : isSaving ? (
+            <View className="rounded-full bg-surface-2 px-2 py-0.5">
+              <Text className="text-income text-[10px] uppercase tracking-wide">ahorro</Text>
             </View>
           ) : txn.type === 'expense' && !txn.counts_toward_budget ? (
             <View className="rounded-full bg-surface-2 px-2 py-0.5">

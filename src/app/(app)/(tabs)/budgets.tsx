@@ -6,6 +6,7 @@ import { useBudgetReport } from '@/api/queries';
 import type { BudgetGroup, ISODate } from '@/api/types';
 import { BudgetProgressRow } from '@/components/BudgetProgressRow';
 import { PeriodSwitcher } from '@/components/PeriodSwitcher';
+import { SavingsGoalsCard } from '@/components/SavingsGoalsCard';
 import { SectionHeader } from '@/components/SectionHeader';
 import { BudgetMeter } from '@/components/ui/BudgetMeter';
 import { Card } from '@/components/ui/Card';
@@ -50,6 +51,9 @@ export default function BudgetScreen() {
   const start = override ?? periodStart(todayISO(), budgetPeriod, weekStart);
   const budget = useBudgetReport(start);
 
+  // El ahorro va en su propia tarjeta: ahí el monto es una meta, no un límite.
+  const spendingGroups = (budget.data?.groups ?? []).filter((g) => !g.is_savings);
+  const savingsRows = (budget.data?.rows ?? []).filter((r) => r.is_savings);
   const totals = budget.data?.totals;
   const budgeted = toNumber(totals?.budgeted);
   const spent = toNumber(totals?.spent);
@@ -138,30 +142,43 @@ export default function BudgetScreen() {
           />
         ) : (
           <>
-            <View className="py-1">
-              <BudgetMeter spent={spent} budgeted={budgeted} currency={currency} size="lg" showTicks />
-            </View>
+            {spendingGroups.length > 0 ? (
+              <>
+                <View className="py-1">
+                  <BudgetMeter spent={spent} budgeted={budgeted} currency={currency} size="lg" showTicks />
+                </View>
 
-            <Card title="Total del período">
-              <View className="flex-row justify-between">
-                <Labeled label="Presupuestado">
-                  <Money animate value={budgeted} currency={currency} />
-                </Labeled>
-                <Labeled label="Gastado">
-                  <Money animate value={spent} currency={currency} tone="expense" />
-                </Labeled>
-                <Labeled label="Disponible">
-                  <Money animate value={remaining} currency={currency} signed tone={remainingTone(remaining)} />
-                </Labeled>
-              </View>
-            </Card>
+                <Card title="Total del período">
+                  <View className="flex-row justify-between">
+                    <Labeled label="Presupuestado">
+                      <Money animate value={budgeted} currency={currency} />
+                    </Labeled>
+                    <Labeled label="Gastado">
+                      <Money animate value={spent} currency={currency} tone="expense" />
+                    </Labeled>
+                    <Labeled label="Disponible">
+                      <Money animate value={remaining} currency={currency} signed tone={remainingTone(remaining)} />
+                    </Labeled>
+                  </View>
+                </Card>
+              </>
+            ) : null}
+
+            {savingsRows.length > 0 ? (
+              <SavingsGoalsCard
+                rows={savingsRows}
+                currency={currency}
+                from={budget.data.period_start}
+                to={budget.data.period_end}
+              />
+            ) : null}
 
             {/* Grupos en 2 columnas en desktop -- son cards independientes
                 entre sí (a diferencia de Carteras, sin jerarquía padre/hijo
                 que romper al partirlos en columnas), así que envolverlos en
                 una grilla es seguro. */}
             <View className={showGrid ? 'flex-row flex-wrap gap-4' : 'gap-4'}>
-              {budget.data.groups.map((g) => (
+              {spendingGroups.map((g) => (
                 <View key={g.group ?? g.group_name} className={showGrid ? 'w-[calc(50%-8px)]' : 'w-full'}>
                   <GroupCard
                     group={g}

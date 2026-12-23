@@ -8,7 +8,7 @@ import {
   useRecurringExpense,
   useUpdateRecurringExpense,
 } from '@/api/queries';
-import { useAssignableWallets, walletLabel } from '@/api/queries/lookups';
+import { useAssignableWallets, walletOption } from '@/api/queries/lookups';
 import { errorMessage, fieldErrors } from '@/api/errors';
 import {
   RECURRENCE_FREQUENCIES,
@@ -26,6 +26,7 @@ import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
+import { useUIStore } from '@/store/ui';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 import { todayISO } from '@/lib/date';
@@ -91,9 +92,10 @@ export function RecurringForm({ recurringId }: { recurringId?: string }) {
     [categoriesQ.data, type],
   );
 
+  const hideAmounts = useUIStore((s) => s.hideAmounts);
   const walletOptions = useMemo(
-    () => assignableWallets.map((w) => ({ value: w.id, label: walletLabel(w) })),
-    [assignableWallets],
+    () => assignableWallets.map((w) => walletOption(w, hideAmounts)),
+    [assignableWallets, hideAmounts],
   );
 
   // La cartera destino no puede ser la misma que la de origen.

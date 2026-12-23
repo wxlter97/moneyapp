@@ -1,3 +1,4 @@
+import { useUIStore } from '@/store/ui';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -9,7 +10,7 @@ import {
   useModuleDisabled,
   useWallets,
 } from '@/api/queries';
-import { walletLabel } from '@/api/queries/lookups';
+import { walletOption } from '@/api/queries/lookups';
 import { errorMessage, fieldErrors } from '@/api/errors';
 import type { CategoryType } from '@/api/types';
 import { CategoryPickerField } from '@/components/CategoryGrid';
@@ -37,6 +38,7 @@ export default function ConfirmImportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const logQ = useEmailImportLog(id);
   const walletsQ = useWallets();
+  const hideAmounts = useUIStore((s) => s.hideAmounts);
   const categoriesQ = useCategories();
   const confirm = useConfirmEmailImport();
   const disabledMessage = useModuleDisabled('email_import');
@@ -67,7 +69,7 @@ export default function ConfirmImportScreen() {
     setPrefilled(true);
   }
 
-  const walletOptions = (walletsQ.data ?? []).map((w) => ({ value: w.id, label: walletLabel(w) }));
+  const walletOptions = (walletsQ.data ?? []).map((w) => walletOption(w, hideAmounts));
 
   const amountNum = Number(amount.replace(',', '.'));
   const canSubmit =

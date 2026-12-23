@@ -8,6 +8,17 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.15.0] - 2026-12-22
+
+Requiere el backend 1.14.0.
+
+### Agregado
+- Ahorro aparte: lo que apartas ya no cuenta como gasto ni como ingreso. En el resumen y en Lista aparece como «Ahorraste», y cada movimiento lleva la etiqueta «ahorro».
+- Presupuesto: las categorías de ahorro son metas («Te faltan…», «Meta cumplida») y no entran en el total ni en el «Te pasaste».
+- Categorías: interruptor «Es ahorro». Las que se llaman «Ahorro» quedan marcadas solas.
+- Al registrar un gasto en una categoría de ahorro, se ofrece pasarlo como transferencia a tu cartera de ahorro para que siga contando en tu patrimonio.
+- Al elegir cartera en una transacción, un recurrente o un correo importado se ve el saldo de cada una (y cuánto debes en las tarjetas).
+
 ## [1.14.0] - 2026-12-22
 
 Requiere el backend 1.13.0.
