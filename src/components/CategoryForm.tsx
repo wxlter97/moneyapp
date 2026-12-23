@@ -75,6 +75,7 @@ export function CategoryForm({
   const [parentId, setParentId] = useState<string | null>(initialParent ?? null);
   const [categoryTypeId, setCategoryTypeId] = useState<string | null>(null);
   const [rolloverSurplus, setRolloverSurplus] = useState(true);
+  const [isSavings, setIsSavings] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [prefilled, setPrefilled] = useState(false);
@@ -97,6 +98,7 @@ export function CategoryForm({
     setParentId(existing.parent);
     setCategoryTypeId(existing.category_type);
     setRolloverSurplus(existing.rollover_surplus ?? true);
+    setIsSavings(existing.is_savings ?? false);
     setPrefilled(true);
   }
 
@@ -121,6 +123,10 @@ export function CategoryForm({
     [categoriesQ.data, type, categoryId],
   );
 
+  // Dentro de un grupo de ahorro todo es ahorro (igual que en el servidor).
+  const parentIsSavings = !!categoriesQ.data?.find((c) => c.id === parentId)?.is_savings;
+  const savings = type === 'expense' && (parentIsSavings || isSavings);
+
   const busy = create.isPending || update.isPending || remove.isPending;
   const canSubmit = name.trim().length > 0 && !busy;
 
@@ -135,6 +141,7 @@ export function CategoryForm({
       parent: parentId || null,
       category_type: categoryTypeId || null,
       rollover_surplus: rolloverSurplus,
+      is_savings: savings,
     };
     try {
       if (editing) await update.mutateAsync({ id: categoryId!, input: payload });
@@ -251,6 +258,34 @@ export function CategoryForm({
           <View className="flex-row items-center justify-between gap-3">
             <View className="min-w-0 flex-1">
               <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
+                Es ahorro
+              </Text>
+              <Text className="text-text-muted text-xs">
+                {parentIsSavings
+                  ? 'Su categoría padre es de ahorro.'
+                  : savings
+                    ? 'No cuenta como gasto, y su presupuesto es una meta: superarla es bueno.'
+                    : 'Actívalo si aquí apartas dinero en vez de gastarlo.'}
+              </Text>
+            </View>
+            <Switch
+              value={savings}
+              disabled={parentIsSavings}
+              onValueChange={(v) => {
+                haptics.selection();
+                setIsSavings(v);
+              }}
+              accessibilityLabel="Es ahorro"
+              trackColor={{ true: colors.primary, false: colors.surface2 }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+        ) : null}
+
+        {type === 'expense' && !savings ? (
+          <View className="flex-row items-center justify-between gap-3">
+            <View className="min-w-0 flex-1">
+              <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
                 Acumular sobrante
               </Text>
               <Text className="text-text-muted text-xs">
@@ -272,7 +307,7 @@ export function CategoryForm({
           </View>
         ) : null}
 
-        {editing && type === 'expense' ? (
+        {editing && type === 'expense' && !savings ? (
           <View className="items-start gap-1">
             <Pressable
               onPress={async () => {

@@ -6,6 +6,7 @@ const row = (category: string | null, expenses: string, currency = 'USD', count 
   currency,
   income: '0.00',
   expenses,
+  savings: '0.00',
   count,
 });
 

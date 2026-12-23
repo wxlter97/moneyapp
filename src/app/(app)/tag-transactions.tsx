@@ -61,7 +61,7 @@ export default function TagTransactionsScreen() {
         onScroll={paged.onScroll}
         scrollEventThrottle={paged.scrollEventThrottle}
       >
-        <SummaryTriple income={totals.income} expenses={totals.expenses} currency={currency} />
+        <SummaryTriple income={totals.income} expenses={totals.expenses} savings={totals.savings} currency={currency} />
 
         {query.isLoading ? (
           <LoadingState />

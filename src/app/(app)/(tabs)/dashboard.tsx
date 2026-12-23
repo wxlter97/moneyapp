@@ -283,7 +283,7 @@ function ResumenTab({ currency }: { currency: string }) {
   const budgeted = toNumber(budgetTotals?.budgeted);
   const remaining = toNumber(budgetTotals?.remaining);
   const overBudget = remaining < 0;
-  const hasBudget = (budget.data?.rows.length ?? 0) > 0;
+  const hasBudget = (budget.data?.rows.some((r) => !r.is_savings) ?? false);
   const topCategory = summary.data?.top_expense_categories[0];
   const month = currentYearMonth();
 
@@ -301,6 +301,7 @@ function ResumenTab({ currency }: { currency: string }) {
             income={toNumber(summary.data.month.income)}
             expenses={toNumber(summary.data.month.expenses)}
             net={toNumber(summary.data.month.net)}
+            savings={toNumber(summary.data.month.savings)}
             currency={currency}
           />
           {summary.data.pending_email_imports > 0 ? (
@@ -922,6 +923,7 @@ export function ListaTab({
                 category: r.category,
                 income: toNumber(r.income),
                 expenses: toNumber(r.expenses),
+                savings: toNumber(r.savings),
                 count: r.count,
               })),
           }
@@ -953,7 +955,12 @@ export function ListaTab({
           onMonth(m);
         }}
       />
-      <SummaryTriple income={totals.income} expenses={totals.expenses} currency={currency} />
+      <SummaryTriple
+        income={totals.income}
+        expenses={totals.expenses}
+        savings={totals.savings}
+        currency={currency}
+      />
       {filtering ? (
         <FilteredBreakdown
           count={breakdown.count}

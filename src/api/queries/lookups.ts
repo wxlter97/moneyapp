@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 
 import type { Category, Wallet } from '@/api/types';
+import type { SelectOption } from '@/components/ui/Select';
+import { formatMoney, toNumber } from '@/lib/money';
 import { useCategories, useWallets } from './index';
 
 /** Mapa id -> Category, para resolver nombres en listas de transacciones. */
@@ -29,6 +31,20 @@ export function walletLabel(wallet: Wallet | undefined): string {
   if (!wallet) return '—';
   if (wallet.card_last4) return `${wallet.name} ···· ${wallet.card_last4}`;
   return wallet.name;
+}
+
+/** Una cartera como opción de un selector, con su saldo a la vista. `hidden`
+ * respeta el «ojito» de ocultar montos. */
+export function walletOption(wallet: Wallet, hidden = false): SelectOption {
+  const balance = toNumber(wallet.current_balance);
+  const owes = balance < 0 && (wallet.kind === 'credit' || wallet.purpose === 'debt');
+  const amount = formatMoney(owes ? -balance : balance, wallet.currency);
+  return {
+    value: wallet.id,
+    label: walletLabel(wallet),
+    detail: hidden ? '••••••' : owes ? `Debes ${amount}` : amount,
+    detailTone: !hidden && balance < 0 ? 'expense' : 'default',
+  };
 }
 
 /**

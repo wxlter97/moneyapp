@@ -69,7 +69,7 @@ describe('summarizeByType', () => {
   });
 
   it('lista vacía => todo en cero', () => {
-    expect(summarizeByType([])).toEqual({ income: 0, expenses: 0, net: 0 });
+    expect(summarizeByType([])).toEqual({ income: 0, expenses: 0, net: 0, savings: 0 });
   });
 });
 
@@ -205,12 +205,12 @@ describe('totalsForCurrency', () => {
     ({ id: 't', type: 'expense', amount: '10.00', currency: 'USD', ...over }) as Transaction;
 
   it('toma los totales de la moneda pedida', () => {
-    expect(totalsForCurrency(server, 'USD')).toEqual({ income: 1000, expenses: 250.5, net: 749.5 });
+    expect(totalsForCurrency(server, 'USD')).toEqual({ income: 1000, expenses: 250.5, net: 749.5, savings: 0 });
     expect(totalsForCurrency(server, 'EUR').expenses).toBe(9);
   });
 
   it('sin datos del servidor o de esa moneda, cero', () => {
-    expect(totalsForCurrency(undefined, 'USD')).toEqual({ income: 0, expenses: 0, net: 0 });
+    expect(totalsForCurrency(undefined, 'USD')).toEqual({ income: 0, expenses: 0, net: 0, savings: 0 });
     expect(totalsForCurrency(server, 'GTQ').expenses).toBe(0);
   });
 
@@ -224,6 +224,7 @@ describe('totalsForCurrency', () => {
       income: 900,
       expenses: 200,
       net: 700,
+      savings: 0,
     });
   });
 

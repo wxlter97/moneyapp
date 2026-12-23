@@ -4,7 +4,7 @@ import { haptics } from '@/lib/haptics';
 import { useColors } from '@/theme';
 import { FadeInView } from './FadeInView';
 import { Icon } from './Icon';
-import type { SelectOption } from './Select';
+import { OptionDetail, type SelectOption } from './Select';
 
 interface PickerRowProps {
   label: string;
@@ -47,10 +47,11 @@ export function PickerRow({
         } active:opacity-70`}
       >
         <Text className="text-text-muted text-sm">{label}</Text>
-        <View className="flex-row items-center gap-2">
-          <Text className={selected ? 'text-text' : 'text-text-muted'} numberOfLines={1}>
+        <View className="min-w-0 flex-1 flex-row items-center justify-end gap-2 pl-3">
+          <Text className={`shrink ${selected ? 'text-text' : 'text-text-muted'}`} numberOfLines={1}>
             {selected?.label ?? placeholder}
           </Text>
+          {selected ? <OptionDetail option={selected} /> : null}
           <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
         </View>
       </Pressable>
@@ -81,7 +82,10 @@ export function PickerRow({
                       </Text>
                       {o.hint ? <Text className="text-text-muted text-xs">{o.hint}</Text> : null}
                     </View>
-                    {o.value === value ? <Icon name="check" size={18} color={colors.primary} /> : null}
+                    <View className="flex-row items-center gap-2">
+                      <OptionDetail option={o} />
+                      {o.value === value ? <Icon name="check" size={18} color={colors.primary} /> : null}
+                    </View>
                   </Pressable>
                 ))
               )}

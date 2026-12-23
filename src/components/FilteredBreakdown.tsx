@@ -6,7 +6,7 @@ import { CategoryAvatar } from '@/components/ui/CategoryAvatar';
 import { Icon } from '@/components/ui/Icon';
 import { Money } from '@/components/ui/Money';
 import { haptics } from '@/lib/haptics';
-import type { CategoryBreakdownRow } from '@/lib/transactions';
+import { breakdownWeight, type CategoryBreakdownRow } from '@/lib/transactions';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 
@@ -35,7 +35,7 @@ export function FilteredBreakdown({
 }: FilteredBreakdownProps) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
-  const max = Math.max(1, ...rows.map((r) => r.income + r.expenses));
+  const max = Math.max(1, ...rows.map(breakdownWeight));
 
   return (
     <View className="rounded-2xl border border-border/60 bg-surface/95">
@@ -64,7 +64,9 @@ export function FilteredBreakdown({
           {rows.map((r) => {
             const cat = r.category ? categories.get(r.category) : undefined;
             const isIncome = r.income > r.expenses;
-            const total = r.income + r.expenses;
+            // Una categoría de ahorro no tiene gastos: se muestra lo apartado.
+            const isSavings = r.savings !== 0 && r.income === 0 && r.expenses === 0;
+            const total = breakdownWeight(r);
             return (
               <Pressable
                 key={r.category ?? 'none'}
@@ -77,15 +79,15 @@ export function FilteredBreakdown({
                 <View className="flex-1 gap-1">
                   <View className="flex-row items-center gap-2">
                     <Text className="text-text flex-1 text-sm" numberOfLines={1}>
-                      {cat?.name ?? 'Sin categoría'}
+                      {cat?.name ?? (isSavings ? 'Ahorro' : 'Sin categoría')}
                       <Text className="text-text-muted text-xs"> · {r.count}</Text>
                     </Text>
                     <Money
-                      value={isIncome ? r.income : -r.expenses}
+                      value={isSavings ? r.savings : isIncome ? r.income : -r.expenses}
                       currency={currency}
                       hideCurrency
                       parens
-                      tone={isIncome ? 'income' : 'expense'}
+                      tone={isSavings ? 'default' : isIncome ? 'income' : 'expense'}
                       className="text-sm font-semibold"
                     />
                   </View>
@@ -94,7 +96,11 @@ export function FilteredBreakdown({
                       className="h-full rounded-full"
                       style={{
                         width: `${Math.max(2, (total / max) * 100)}%`,
-                        backgroundColor: isIncome ? colors.income : colors.expense,
+                        backgroundColor: isSavings
+                          ? colors.primary
+                          : isIncome
+                            ? colors.income
+                            : colors.expense,
                       }}
                     />
                   </View>
