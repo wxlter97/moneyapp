@@ -10,6 +10,7 @@ import {
   useCardGuidanceMap,
   useDashboardSummary,
   useMemberSpending,
+  useMonthForecast,
   useRecurringSuggestions,
   useGamificationSummary,
   useHasFeature,
@@ -27,6 +28,7 @@ import type { ScheduledItem } from '@/api/types';
 import { AddTransactionFab } from '@/components/AddTransactionFab';
 import { CalendarGrid, type DayMarker } from '@/components/CalendarGrid';
 import { DayHeader } from '@/components/DayHeader';
+import { MonthForecastCard } from '@/components/MonthForecastCard';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SpendingByCategoryCard } from '@/components/SpendingByCategoryCard';
@@ -217,6 +219,7 @@ function ResumenTab({ currency }: { currency: string }) {
   const wallets = useWallets();
   const budget = useBudgetReport();
   const scheduled = useScheduled();
+  const forecast = useMonthForecast();
   const canSeeNetWorth = useHasFeature('net_worth');
   const netWorth = useNetWorth({ enabled: canSeeNetWorth !== false });
   const { map: categories } = useCategoryMap();
@@ -266,6 +269,7 @@ function ResumenTab({ currency }: { currency: string }) {
     wallets.refetch();
     budget.refetch();
     scheduled.refetch();
+    forecast.refetch();
     if (canSeeNetWorth !== false) netWorth.refetch();
   });
 
@@ -321,6 +325,8 @@ function ResumenTab({ currency }: { currency: string }) {
           ) : null}
         </View>
       ) : null}
+
+      <MonthForecastCard currency={currency} />
 
       <SpendingByCategoryCard currency={currency} />
 

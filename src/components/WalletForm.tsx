@@ -23,6 +23,7 @@ import {
   useHasFeature,
   useLoyaltyBanks,
   useSavingsInterestProjection,
+  useSavingsPlan,
   useSplitWallet,
   useUnarchiveWallet,
   useUpdateWallet,
@@ -55,7 +56,8 @@ import { useWorkspaceStore } from '@/store/workspace';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 import { CURRENCIES } from '@/lib/currency';
-import { formatYearMonth } from '@/lib/date';
+import { formatYearMonth, todayISO } from '@/lib/date';
+import { goalMonth, monthlyToReach } from '@/lib/goalPlan';
 import { formatMoney, toNumber } from '@/lib/money';
 import { moneyCalcUrl, type MoneyCalcSlug } from '@/lib/moneyCalc';
 
@@ -264,6 +266,12 @@ export function WalletForm({ walletId }: WalletFormProps) {
 
   const isDebt = purpose === 'debt';
   const isSavings = purpose === 'savings';
+  // El plan reparte lo que faltaba al empezar el mes (igual que el backend).
+  const plansQ = useSavingsPlan();
+  const savedBeforeThisMonth = editing
+    ? toNumber(existing.data?.current_balance) -
+      toNumber(plansQ.data?.find((p) => p.wallet === walletId)?.contributed)
+    : (negativeBalance ? -1 : 1) * toNumber(amount);
   // Campos de tarjeta: sólo tienen sentido según el SUBTIPO (`kind`), no el
   // `purpose` -- una cartera de efectivo o "personalizada" no tiene número
   // ni fechas de corte, sea de gasto o de deuda; y el corte/pago de tarjeta
@@ -670,7 +678,12 @@ export function WalletForm({ walletId }: WalletFormProps) {
           <>
             <AmountInput label="Meta (opcional)" value={goalAmount} onChangeText={setGoalAmount} />
             {toNumber(goalAmount) > 0 ? (
-              <DateField label="Fecha objetivo (opcional)" value={goalDate || '2026-12-31'} onChange={setGoalDate} />
+              <GoalDateField
+                value={goalDate}
+                onChange={setGoalDate}
+                missing={toNumber(goalAmount) - savedBeforeThisMonth}
+                currency={currency}
+              />
             ) : null}
             <AmountInput
               label="Aportación mensual (opcional)"
@@ -1053,6 +1066,67 @@ function CalculatorLink({ slug, label }: { slug: MoneyCalcSlug; label: string })
         Calculadora: {label}
       </Text>
     </Pressable>
+  );
+}
+
+/** La fecha de la meta y lo que implica apartar al mes, en vivo. Sin fecha no se
+ * muestra ninguna: un valor de relleno parecería guardado. */
+function GoalDateField({
+  value,
+  onChange,
+  missing,
+  currency,
+}: {
+  value: string;
+  onChange: (date: string) => void;
+  missing: number;
+  currency: string;
+}) {
+  const colors = useColors();
+  const today = todayISO();
+  if (!value) {
+    return (
+      <Pressable
+        onPress={() => {
+          haptics.selection();
+          onChange(`${Number(today.slice(0, 4)) + 1}-${today.slice(5, 7)}-01`);
+        }}
+        accessibilityRole="button"
+        className="flex-row items-center gap-2 active:opacity-60"
+      >
+        <Icon name="calendar" size={16} color={colors.primary} />
+        <Text className="text-primary text-sm" style={{ fontFamily: fonts.semibold }}>
+          Agregar fecha objetivo
+        </Text>
+      </Pressable>
+    );
+  }
+  const perMonth = monthlyToReach(missing, value, today);
+  return (
+    <View className="gap-2">
+      <DateField label="Fecha objetivo" value={value} onChange={onChange} />
+      <View className="flex-row items-start justify-between gap-3">
+        <Text className={`min-w-0 flex-1 text-sm ${perMonth == null ? 'text-warning' : 'text-text-muted'}`}>
+          {perMonth == null
+            ? 'Esa fecha ya pasó.'
+            : perMonth === 0
+              ? 'Ya tienes lo de esta meta.'
+              : `Aparta ${formatMoney(perMonth, currency)} al mes para llegar en ${goalMonth(value)}.`}
+        </Text>
+        <Pressable
+          onPress={() => {
+            haptics.selection();
+            onChange('');
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Quitar fecha objetivo"
+          hitSlop={10}
+          className="active:opacity-60"
+        >
+          <Text className="text-text-muted text-sm">Quitar</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 

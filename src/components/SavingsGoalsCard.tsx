@@ -1,27 +1,33 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import type { BudgetRow, ISODate } from '@/api/types';
+import { useAssignableWallets } from '@/api/queries/lookups';
+import type { BudgetRow, ISODate, SavingsPlan } from '@/api/types';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Money } from '@/components/ui/Money';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { todayISO } from '@/lib/date';
+import { goalMonth } from '@/lib/goalPlan';
 import { haptics } from '@/lib/haptics';
 import { toNumber } from '@/lib/money';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 
 /**
- * Metas de ahorro del período. Es el presupuesto al revés: el monto es lo que se
+ * Metas de ahorro del período: las categorías de ahorro con presupuesto (`rows`) y lo
+ * que toca apartar este mes para cada cartera con meta (`plans`). Es el presupuesto al revés: el monto es lo que se
  * quiere apartar, así que llegar o pasarse es lo bueno y nunca se ve en rojo.
  */
 export function SavingsGoalsCard({
   rows,
+  plans = [],
   currency,
   from,
   to,
 }: {
   rows: BudgetRow[];
+  plans?: SavingsPlan[];
   currency: string;
   from: ISODate;
   to: ISODate;
@@ -41,6 +47,12 @@ export function SavingsGoalsCard({
           >
             <GoalRow row={row} currency={currency} />
           </Pressable>
+        </View>
+      ))}
+      {plans.map((plan, i) => (
+        <View key={plan.wallet}>
+          {i > 0 || rows.length > 0 ? <View className="h-px bg-border/30" /> : null}
+          <PlanRow plan={plan} />
         </View>
       ))}
     </Card>
@@ -91,6 +103,99 @@ function GoalRow({ row, currency }: { row: BudgetRow; currency: string }) {
             </>
           )}
         </Text>
+      </View>
+    </View>
+  );
+}
+
+function PlanRow({ plan }: { plan: SavingsPlan }) {
+  const colors = useColors();
+  const { data: wallets } = useAssignableWallets();
+  const monthly = toNumber(plan.monthly);
+  const saved = toNumber(plan.contributed);
+  const pending = toNumber(plan.pending);
+  // De dónde sale: la predeterminada, o la primera de gasto en la misma moneda.
+  const sources = wallets.filter(
+    (w) => w.purpose === 'spending' && w.kind !== 'credit' && w.currency === plan.currency,
+  );
+  const source = sources.find((w) => w.is_default) ?? sources[0];
+
+  const openWallet = () => {
+    haptics.tap();
+    router.push(`/wallet/${plan.wallet}`);
+  };
+  const setAside = () => {
+    haptics.tap();
+    router.push({
+      pathname: '/transaction/new',
+      params: {
+        prefillType: 'transfer',
+        prefillWallet: source.id,
+        prefillToWallet: plan.wallet,
+        prefillAmount: pending.toFixed(2),
+        prefillDate: todayISO(),
+      },
+    });
+  };
+
+  if (plan.status !== 'active') {
+    return (
+      <Pressable onPress={openWallet} accessibilityRole="button" className="gap-1 py-3 active:opacity-60">
+        <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
+          {plan.name}
+        </Text>
+        <Text className="text-text-muted text-xs">
+          {plan.status === 'overdue'
+            ? 'La fecha de esta meta ya pasó. Toca para elegir otra.'
+            : 'Ponle una fecha y te digo cuánto apartar al mes.'}
+        </Text>
+      </Pressable>
+    );
+  }
+
+  const done = pending < 0.005;
+  return (
+    <View className="gap-1.5 py-3">
+      <Pressable onPress={openWallet} accessibilityRole="button" className="gap-1.5 active:opacity-60">
+        <View className="flex-row flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+          <Text className="text-text min-w-0 flex-1 text-sm" style={{ fontFamily: fonts.semibold }}>
+            {plan.name}
+          </Text>
+          <Text className="text-text-muted text-xs">
+            <Money value={saved} currency={plan.currency} tone={saved > 0 ? 'income' : 'muted'} />
+            {' / '}
+            <Money value={monthly} currency={plan.currency} tone="muted" /> este mes
+          </Text>
+        </View>
+        <ProgressBar progress={monthly > 0 ? Math.max(0, saved) / monthly : 1} tone="income" />
+      </Pressable>
+      <View className="flex-row items-center justify-between gap-2">
+        <View className="min-w-0 flex-1 flex-row items-center gap-1">
+          {done ? <Icon name="check" size={12} color={colors.income} /> : null}
+          <Text className={`text-xs ${done ? 'text-income' : 'text-text-muted'}`}>
+            {done ? (
+              'Listo por este mes'
+            ) : (
+              <>
+                Te faltan <Money value={pending} currency={plan.currency} tone="muted" className="text-xs" />
+              </>
+            )}
+            {!done && plan.basis === 'date' && plan.goal_date ? ` para llegar en ${goalMonth(plan.goal_date)}` : ''}
+          </Text>
+        </View>
+        {!done && source ? (
+          <Pressable
+            onPress={setAside}
+            accessibilityRole="button"
+            accessibilityLabel={`Apartar para ${plan.name}`}
+            hitSlop={10}
+            className="active:opacity-60"
+          >
+            <Text className="text-primary text-xs" style={{ fontFamily: fonts.semibold }}>
+              Apartar
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
