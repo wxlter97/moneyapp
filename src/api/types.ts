@@ -614,6 +614,17 @@ export interface TransactionInput {
   recurring_expense?: UUID;
 }
 
+/** Categoría fija de un comercio; gana al historial al sugerir. */
+export interface MerchantRule {
+  id: UUID;
+  merchant: string;
+  category: UUID;
+  category_name: string;
+  created_at: ISODateTime;
+}
+
+export type MerchantRuleInput = Pick<MerchantRule, 'merchant' | 'category'>;
+
 /** Etiqueta libre, transversal a la categoría (p. ej. "viaje-cancún"). */
 export interface Tag {
   id: UUID;
@@ -1011,6 +1022,9 @@ export interface EmailImportLog {
   /** Adivinada por comercio (categoría más usada antes en ese comercio); null si no hay historial. */
   suggested_category: UUID | null;
   suggested_category_name: string | null;
+  suggested_by: 'rule' | 'history' | null;
+  /** Por qué no se puede confirmar junto con otras; `null` = lista (si está pendiente). */
+  needs_review: 'data' | 'wallet' | 'category' | 'duplicate' | null;
   created_at: ISODateTime;
 }
 
@@ -1021,6 +1035,13 @@ export interface ConfirmEmailImportInput {
   amount?: string;
   date?: ISODate;
   description?: string;
+  /** Crea (o cambia) la regla «este comercio siempre va a `category`». */
+  rule_merchant?: string;
+}
+
+export interface ConfirmManyResult {
+  confirmed: UUID[];
+  skipped: UUID[];
 }
 
 // ---------------------------------------------------------------------------

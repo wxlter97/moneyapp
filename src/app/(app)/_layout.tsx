@@ -357,6 +357,10 @@ export default function AppLayout() {
           options={{ presentation: 'modal', headerShown: false }}
         />
         <Stack.Screen
+          name="merchant-rules"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
           name="tag-transactions"
           options={{ presentation: 'modal', headerShown: false }}
         />

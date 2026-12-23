@@ -51,6 +51,7 @@ export const qk = {
     categoriesDeleted: () => ['ws', ws, 'categories', 'deleted'] as const,
 
     tags: () => ['ws', ws, 'tags'] as const,
+    merchantRules: () => ['ws', ws, 'merchant-rules'] as const,
     tagSummary: () => ['ws', ws, 'tags', 'summary'] as const,
 
     transactions: (params?: TransactionListParams) =>

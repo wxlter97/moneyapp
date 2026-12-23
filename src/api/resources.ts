@@ -24,6 +24,9 @@ import type {
   CategoryTrendsResponse,
   CheckoutResult,
   ConfirmEmailImportInput,
+  ConfirmManyResult,
+  MerchantRule,
+  MerchantRuleInput,
   CreditCardStatement,
   CreditCardStatementSummary,
   DashboardSummary,
@@ -498,6 +501,15 @@ export const tags = {
   summary: () => api.get<TagSummary[]>('/tags/summary/').then((r) => r.data),
 };
 
+export const merchantRules = {
+  list: () => fetchAll<MerchantRule>('/merchant-rules/'),
+  create: (input: MerchantRuleInput) =>
+    api.post<MerchantRule>('/merchant-rules/', input).then((r) => r.data),
+  update: (id: string, input: MerchantRuleInput) =>
+    api.patch<MerchantRule>(`/merchant-rules/${id}/`, input).then((r) => r.data),
+  remove: (id: string) => api.delete(`/merchant-rules/${id}/`).then(() => undefined),
+};
+
 export const categoryBudgets = {
   list: (params?: { period_start?: string }) =>
     fetchAll<CategoryBudget>('/category-budgets/', params),
@@ -723,6 +735,11 @@ export const emailImportLogs = {
   /** Aprueba la candidata y crea la Transaction. */
   confirm: (id: string, input: ConfirmEmailImportInput) =>
     api.post<EmailImportLog>(`/email-import-logs/${id}/confirm/`, input).then((r) => r.data),
+  /** Confirma varias con los datos del correo; lo que ya no se puede vuelve en `skipped`. */
+  confirmMany: (items: { id: string; category: string }[]) =>
+    api
+      .post<ConfirmManyResult>('/email-import-logs/confirm-many/', { items })
+      .then((r) => r.data),
   reject: (id: string) =>
     api.post<EmailImportLog>(`/email-import-logs/${id}/reject/`).then((r) => r.data),
   /** Limpia (soft-delete) el historial de correos "no reconocidos". */
