@@ -143,6 +143,21 @@ function fontPreloadTags() {
     .join('');
 }
 
+// `CACHE` de sw.js tiene que cambiar en cada release (ver el comentario allá) y
+// a mano se olvidaba: se quedó en 1.7.1 durante varias versiones.
+function stampServiceWorkerVersion() {
+  const file = path.join(path.dirname(INDEX), 'sw.js');
+  const { version } = require('../package.json');
+  const source = fs.readFileSync(file, 'utf8');
+  const stamped = source.replace(/const CACHE = 'budget-v[^']*';/, `const CACHE = 'budget-v${version}';`);
+  if (!stamped.includes(`'budget-v${version}'`)) {
+    console.error('[pwa-postbuild] no se encontró CACHE en sw.js');
+    process.exit(1);
+  }
+  fs.writeFileSync(file, stamped);
+  console.log(`[pwa-postbuild] service worker: budget-v${version}`);
+}
+
 function main() {
   if (!fs.existsSync(INDEX)) {
     console.error('[pwa-postbuild] no existe', INDEX, '— ¿corriste expo export -p web?');
@@ -153,6 +168,7 @@ function main() {
     console.log('[pwa-postbuild] ya inyectado, nada que hacer.');
     return;
   }
+  stampServiceWorkerVersion();
   relocateNodeModulesAssets();
   html = fs.readFileSync(INDEX, 'utf8');
   html = html.replace('<html lang="en">', '<html lang="es">');

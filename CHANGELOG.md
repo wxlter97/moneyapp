@@ -8,6 +8,24 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.14.0] - 2026-12-22
+
+Requiere el backend 1.13.0.
+
+### Agregado
+- Historial: filtros por reembolso (reembolsables, no reembolsadas, reembolsadas y reembolsos recibidos), por varias carteras, categorías y etiquetas a la vez, y por características (con recibo, recurrentes, a cuotas, cargo automático, divididas, fuera de presupuesto). Al tocar una característica por segunda vez muestra las que no la tienen.
+- Los filtros se pueden aplicar a todo el historial, no solo al mes, sin tener que escribir en el buscador.
+- Con el panel cerrado se ve qué filtros están puestos, y cada uno se quita al tocarlo.
+- El buscador también encuentra por monto.
+
+### Cambiado
+- El monto se filtra escribiendo todo o una parte («45.9» encuentra 45.90 y 145.99) en vez de con mínimo y máximo.
+- Al filtrar por cartera también salen las transferencias que recibió.
+
+### Corregido
+- App instalada (PWA): el service worker llevaba varias versiones sin renovarse. Ahora cambia solo en cada versión y limpia los archivos viejos.
+- App instalada (PWA): la primera apertura después de instalarse una versión podía quedar en blanco.
+
 ## [1.13.2] - 2026-12-22
 
 ### Corregido
