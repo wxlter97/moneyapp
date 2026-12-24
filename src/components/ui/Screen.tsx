@@ -55,11 +55,16 @@ export function useIsDialog(): boolean {
  * enganche a su manija. `null` fuera de un `Screen` (o si nadie lo consume,
  * no hace nada — las pantallas normales de tabs no tienen manija que lo use),
  * y también `null` en el panel lateral de desktop (ahí no hay nada que
- * arrastrar hacia abajo; se cierra con el backdrop, la X o Escape).
+ * arrastrar hacia abajo; se cierra con el backdrop, la X o Escape) y en iOS
+ * (`NATIVE_SHEET`).
  */
 export function useDismissGesture(): GestureType | null {
   return useContext(DismissGestureContext);
 }
+
+/** En iOS las hojas son nativas y ya se cierran deslizando: con el gesto propio encima, el
+ * contenido se movía el doble y la hoja se cerraba dos veces. */
+const NATIVE_SHEET = Platform.OS === 'ios';
 
 /** Cuánto hay que arrastrar (px) para que soltar cierre el modal. */
 const DISMISS_THRESHOLD = 110;
@@ -105,6 +110,10 @@ export function Screen({ children, edges = ['top'], noPadding = false, variant =
             // salida se sienta continua con lo que el dedo ya venía haciendo.
             translateY.set(
               withTiming(1000, { duration: 180, easing: Easing.in(Easing.cubic) }, (finished) => {
+                // Explícito: React Compiler saca esta función del componente (no usa nada de
+                // él) y ahí Reanimated ya no la reconoce como worklet. Sin esto, la app
+                // nativa se cierra al terminar la animación.
+                'worklet';
                 if (finished) runOnJS(dismissModal)();
               }),
             );
@@ -144,7 +153,7 @@ export function Screen({ children, edges = ['top'], noPadding = false, variant =
 
   const content = (
     <SafeAreaView edges={edges} className="flex-1 bg-bg">
-      <DismissGestureContext.Provider value={isDrawer ? null : pan}>
+      <DismissGestureContext.Provider value={isDrawer || NATIVE_SHEET ? null : pan}>
         <Animated.View style={isDrawer ? { flex: 1 } : [{ flex: 1 }, dragStyle]}>
           <View
             className={`w-full flex-1 ${isDrawer ? '' : 'self-center'} ${

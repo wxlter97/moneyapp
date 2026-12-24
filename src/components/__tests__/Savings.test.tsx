@@ -35,6 +35,7 @@ jest.mock('@/api/queries', () => ({
     data: [{ id: 'c1', name: 'Mi ahorro', type: 'expense', icon: '', color: '', parent: null, is_savings: true, usage_count: 1 }],
     isLoading: false,
   }),
+  useConfirmEmailImport: () => ({ mutateAsync: jest.fn(), isPending: false }),
   useCreateTransaction: () => mockNone,
   useDeleteTransaction: () => mockNone,
   useHasFeature: () => false,

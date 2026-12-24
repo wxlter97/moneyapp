@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 
 import {
@@ -53,7 +53,9 @@ const REVIEW_REASON: Record<NonNullable<EmailImportLog['needs_review']>, string>
  * todo" destapa el historial completo (solo lectura).
  */
 export default function ImportsScreen() {
-  const [showAll, setShowAll] = useState(false);
+  // `history`: el aviso de un correo que no se pudo leer, que sólo se ve ahí.
+  const { history } = useLocalSearchParams<{ history?: string }>();
+  const [showAll, setShowAll] = useState(history === '1');
   const q = useEmailImportLogs(showAll ? undefined : 'pending');
   const reject = useRejectEmailImport();
   const clearFailed = useClearFailedEmailImports();
@@ -80,7 +82,7 @@ export default function ImportsScreen() {
           (l) =>
             l.status === 'pending' &&
             l.needs_review === null &&
-            l.suggested_category &&
+            (l.suggested_category || l.suggested_transfer) &&
             // Lo del atajo no depende de la importación por correo.
             (!l.bank_schema || (canConfirm && !disabledMessage)),
         );
@@ -285,7 +287,7 @@ function ImportCard({
           {!isPending ? (
             <View className="rounded-full bg-surface-2 px-2 py-0.5">
               <Text className="text-text-muted text-[10px] uppercase tracking-wide">
-                {STATUS_LABEL[log.status]}
+                {log.auto_registered ? 'Registrada sola' : STATUS_LABEL[log.status]}
               </Text>
             </View>
           ) : null}
@@ -419,7 +421,7 @@ function InboundEmailCard({ workspace }: { workspace: { id: string; role: string
       <Text className="text-text-muted text-sm leading-5">
         Reenviá (o poné en copia) los correos de notificación de tu banco a esta
         dirección: cada uno llega acá como una candidata para revisar antes de
-        crear el movimiento — nada se agrega solo.
+        crear el movimiento. Solo se registra sola si una de tus reglas lo pide.
       </Text>
 
       <Pressable

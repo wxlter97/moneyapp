@@ -33,6 +33,12 @@ export function walletLabel(wallet: Wallet | undefined): string {
   return wallet.name;
 }
 
+/** «···· 2222 (Adicional)»: un plástico de la cartera, con su etiqueta si tiene. */
+export function cardLabel(wallet: Wallet | undefined, last4: string): string {
+  const label = wallet?.extra_cards?.find((c) => c.last4 === last4)?.label;
+  return `···· ${last4}${label ? ` (${label})` : ''}`;
+}
+
 /** Una cartera como opción de un selector, con su saldo a la vista. `hidden`
  * respeta el «ojito» de ocultar montos. */
 export function walletOption(wallet: Wallet, hidden = false): SelectOption {

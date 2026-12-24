@@ -25,6 +25,7 @@ import type {
   CategoryBudgetInput,
   CategoryInput,
   ConfirmEmailImportInput,
+  ConfirmManyItem,
   MerchantRuleInput,
   CreditCardStatementSummary,
   EmailImportStatus,
@@ -83,6 +84,9 @@ function useInvalidateWorkspace() {
   const qc = useQueryClient();
   return () => {
     void qc.invalidateQueries({ queryKey: ['ws', ws], type: 'all' });
+    // Confirmar una importación o pagar una tarjeta resuelve su aviso en el servidor.
+    void qc.invalidateQueries({ queryKey: qk.notifications() });
+    void qc.invalidateQueries({ queryKey: qk.unreadNotificationCount() });
   };
 }
 
@@ -869,6 +873,17 @@ export function useWalletPeriodSummary(id: string | undefined, from: string, to:
   });
 }
 
+/** Cuánto se gastó con cada plástico de una cartera entre dos fechas. */
+export function useWalletCardSpending(id: string | undefined, from: string, to: string) {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).walletCardSpending(id ?? '', from, to),
+    queryFn: () => res.wallets.cardSpending(id!, from, to),
+    enabled: !!ws && !!id,
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** Estado de cuenta de todas las tarjetas de crédito del workspace, a hoy. */
 export function useCreditCardStatements(enabled = true) {
   const ws = useActiveWs();
@@ -1544,7 +1559,7 @@ export function useConfirmEmailImport() {
 export function useConfirmManyImports() {
   const invalidate = useInvalidateWorkspace();
   return useMutation({
-    mutationFn: (items: { id: string; category: string }[]) => res.emailImportLogs.confirmMany(items),
+    mutationFn: (items: ConfirmManyItem[]) => res.emailImportLogs.confirmMany(items),
     onSuccess: invalidate,
   });
 }
@@ -1553,6 +1568,14 @@ export function useRejectEmailImport() {
   const invalidate = useInvalidateWorkspace();
   return useMutation({
     mutationFn: (id: string) => res.emailImportLogs.reject(id),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUndoEmailImport() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({
+    mutationFn: (id: string) => res.emailImportLogs.undo(id),
     onSuccess: invalidate,
   });
 }

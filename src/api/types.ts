@@ -222,12 +222,16 @@ export interface NotificationPreferences {
   warn_weekly_summary: boolean;
   /** Dejaron de entrar los pagos de una cartera que se registraba sola. */
   warn_imports_stopped: boolean;
+  /** Push al llegar un correo del banco. El aviso dentro de la app queda igual. */
+  push_imports: boolean;
 }
 
 export type NotificationKind =
   | 'statement_cutoff'
   | 'weekly_summary'
   | 'imports_stopped'
+  | 'import_registered'
+  | 'import_failed'
   | 'invitation'
   | 'email_import_pending'
   | 'recurring_due'
@@ -623,16 +627,31 @@ export interface TransactionInput {
   recurring_expense?: UUID;
 }
 
-/** Categoría fija de un comercio; gana al historial al sugerir. */
+/** Destino fijo de un comercio; gana al historial al sugerir. */
 export interface MerchantRule {
   id: UUID;
   merchant: string;
-  category: UUID;
-  category_name: string;
+  /** Sólo puede faltar si transfiere (`to_wallet`). */
+  category: UUID | null;
+  category_name: string | null;
+  /** Con cartera, el pago se registra como transferencia hacia ella. */
+  to_wallet: UUID | null;
+  to_wallet_name: string | null;
+  /** Condiciones: sólo los pagos con esta cartera, o de este monto exacto. */
+  wallet: UUID | null;
+  wallet_name: string | null;
+  /** Sólo este plástico de `wallet`; con él, `merchant` vacío es cualquier comercio. */
+  card_last4: string;
+  amount: Money | null;
+  /** Los correos con esta regla se registran sin confirmar. */
+  auto_confirm: boolean;
   created_at: ISODateTime;
 }
 
-export type MerchantRuleInput = Pick<MerchantRule, 'merchant' | 'category'>;
+export type MerchantRuleInput = Pick<
+  MerchantRule,
+  'merchant' | 'category' | 'to_wallet' | 'wallet' | 'card_last4' | 'amount' | 'auto_confirm'
+>;
 
 /** Etiqueta libre, transversal a la categoría (p. ej. "viaje-cancún"). */
 export interface Tag {
@@ -1028,28 +1047,47 @@ export interface EmailImportLog {
   extracted_currency?: string;
   extracted_merchant: string;
   extracted_date: ISODate | null;
+  /** Con cuál de los plásticos se pagó; vacío si el correo no lo dice. */
+  extracted_last4?: string;
+  /** Se registró sola por una regla: se puede deshacer. */
+  auto_registered?: boolean;
   resulting_transaction: UUID | null;
   error_message: string;
   /** Adivinada por comercio (categoría más usada antes en ese comercio); null si no hay historial. */
   suggested_category: UUID | null;
   suggested_category_name: string | null;
   suggested_by: 'rule' | 'history' | null;
+  /** Una regla dice que no es un gasto sino una transferencia (`suggested_category` va en null). */
+  suggested_transfer?: {
+    to_wallet: UUID;
+    to_wallet_name: string;
+    category: UUID | null;
+    category_name: string | null;
+  } | null;
   /** Por qué no se puede confirmar junto con otras; `null` = lista (si está pendiente). */
   needs_review: 'data' | 'wallet' | 'currency' | 'category' | 'duplicate' | null;
   created_at: ISODateTime;
 }
 
-/** Datos para materializar la Transaction al confirmar una candidata. */
-export interface ConfirmEmailImportInput {
-  category?: UUID;
-  wallet?: UUID;
-  amount?: string;
-  date?: ISODate;
-  description?: string;
+/** Lo mismo que registrar un movimiento a mano, más lo propio de confirmar. */
+export interface ConfirmEmailImportInput extends TransactionInput {
   /** Guardarla aunque ya haya una igual. */
   allow_duplicate?: boolean;
-  /** Crea (o cambia) la regla «este comercio siempre va a `category`». */
+  /** Crea (o cambia) la regla «este comercio siempre va a» esta categoría o cartera. */
   rule_merchant?: string;
+  /** La regla vale sólo para pagos de este mismo monto, o con esta misma cartera. */
+  rule_same_amount?: boolean;
+  rule_same_wallet?: boolean;
+  /** O sólo con el mismo plástico; ahí `rule_merchant` vacío es cualquier comercio. */
+  rule_same_card?: boolean;
+  /** Los siguientes correos con esta regla se registran sin confirmar. */
+  rule_auto_confirm?: boolean;
+}
+
+export interface ConfirmManyItem {
+  id: UUID;
+  category: UUID | null;
+  to_wallet?: UUID;
 }
 
 export interface ConfirmManyResult {
@@ -1424,6 +1462,13 @@ export interface Reconciliation {
   /** Compras a plazo que todavía no vencen y ya están en lo registrado. */
   installments_not_due: Money;
   candidates: ReconcileCandidate[];
+}
+
+/** Cuánto salió de una cartera con cada plástico -- `wallets/{id}/card-spending/`. */
+export interface WalletCardSpending {
+  cards: { last4: string; label: string; total: Money; count: number }[];
+  /** Lo que salió sin que un correo del banco diga con cuál se pagó. */
+  unknown: { total: Money; count: number };
 }
 
 /** Extracto de una cartera entre dos fechas -- `wallets/{id}/period-summary/`. */

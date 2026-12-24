@@ -8,6 +8,22 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.24.0] - 2026-12-24
+
+### Agregado
+- Las importaciones se confirman con el mismo formulario de registrar un movimiento: gasto, ingreso o transferencia, con etiquetas, recibo y todo lo demás.
+- Las reglas por comercio también pueden transferir a una cartera, con categoría opcional. Se crean al confirmar una importación o en Reglas por comercio, y las siguientes llegan listas para confirmar juntas.
+- Una regla puede limitarse a un monto exacto, a la cartera con la que se pagó, o a ambos. También a una sola tarjeta de la cartera, como una adicional, y ahí puede valer para cualquier comercio. Si calzan varias, gana la más específica.
+- Una regla puede registrar sola lo que llega por correo: avisa y se puede deshacer. Si parece repetida o falta algo, queda por revisar.
+- Aviso cuando un correo del banco no se pudo leer, para que no se pierda una compra.
+- Gasto por tarjeta en las carteras con adicionales: cuánto salió con cada una en el mes o el estado de cuenta.
+- Push cuando llega un correo del banco por revisar. Al tocarlo se abre esa importación. Se apaga en Notificaciones.
+- iPhone: Notificaciones explica cómo recibir los push cuando la app instalada no los permite.
+
+### Corregido
+- iPhone: deslizar una hoja desde la manija para cerrarla podía cerrar toda la app.
+- El número de la campanita se actualiza al confirmar o descartar una importación, sin esperar un minuto.
+
 ## [1.23.1] - 2026-12-24
 
 ### Corregido

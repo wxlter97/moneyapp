@@ -12,6 +12,7 @@ import type {
   StatementCycles,
   TransactionBreakdown,
   Reconciliation,
+  WalletCardSpending,
   WalletPeriodSummary,
   AIStatus,
   AppNotification,
@@ -28,6 +29,7 @@ import type {
   CategoryTrendsResponse,
   CheckoutResult,
   ConfirmEmailImportInput,
+  ConfirmManyItem,
   ConfirmManyResult,
   MerchantRule,
   MerchantRuleInput,
@@ -466,6 +468,13 @@ export const wallets = {
         params: { date_after: dateAfter, date_before: dateBefore },
       })
       .then((r) => r.data),
+  /** Cuánto se gastó con cada plástico entre dos fechas (inclusive). */
+  cardSpending: (id: string, dateAfter: string, dateBefore: string) =>
+    api
+      .get<WalletCardSpending>(`/wallets/${id}/card-spending/`, {
+        params: { date_after: dateAfter, date_before: dateBefore },
+      })
+      .then((r) => r.data),
   /** Estado de cuenta de todas las tarjetas de crédito del workspace, a hoy. */
   statements: () =>
     api.get<CreditCardStatementSummary[]>('/wallets/statements/').then((r) => r.data),
@@ -750,12 +759,15 @@ export const emailImportLogs = {
   confirm: (id: string, input: ConfirmEmailImportInput) =>
     api.post<EmailImportLog>(`/email-import-logs/${id}/confirm/`, input).then((r) => r.data),
   /** Confirma varias con los datos del correo; lo que ya no se puede vuelve en `skipped`. */
-  confirmMany: (items: { id: string; category: string }[]) =>
+  confirmMany: (items: ConfirmManyItem[]) =>
     api
       .post<ConfirmManyResult>('/email-import-logs/confirm-many/', { items })
       .then((r) => r.data),
   reject: (id: string) =>
     api.post<EmailImportLog>(`/email-import-logs/${id}/reject/`).then((r) => r.data),
+  /** Borra lo que una regla registró sola y lo deja por revisar. */
+  undo: (id: string) =>
+    api.post<EmailImportLog>(`/email-import-logs/${id}/undo/`).then((r) => r.data),
   /** Limpia (soft-delete) el historial de correos "no reconocidos". */
   clearFailed: () =>
     api.post<{ cleared: number }>('/email-import-logs/clear-failed/').then((r) => r.data),

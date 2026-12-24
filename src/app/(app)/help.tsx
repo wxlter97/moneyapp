@@ -34,7 +34,7 @@ const SECTIONS: FaqSection[] = [
   {
     title: 'Cargar movimientos',
     body:
-      'A mano con el botón "+". Automático reenviando el aviso de compra de tu banco a tu dirección de Importaciones (Herramientas → Importaciones tiene la dirección y una guía por proveedor de correo) -- cada correo queda pendiente de tu confirmación antes de crear el movimiento, nunca se agrega solo. También se puede cargar en bloque desde una planilla Excel (Herramientas → Importar Excel).',
+      'A mano con el botón "+". Automático reenviando el aviso de compra de tu banco a tu dirección de Importaciones (Herramientas → Importaciones tiene la dirección y una guía por proveedor de correo) -- cada correo queda pendiente de tu confirmación antes de crear el movimiento, salvo que una de tus reglas (Herramientas → Reglas por comercio) pida registrarlo sin preguntarte. También se puede cargar en bloque desde una planilla Excel (Herramientas → Importar Excel).',
   },
   {
     title: 'Recurrentes y compras a plazo',

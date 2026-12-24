@@ -6,6 +6,7 @@ import { useInfiniteTransactions, useWallet, useWalletPeriodSummary } from '@/ap
 import { useCategoryMap, useWalletMap } from '@/api/queries/lookups';
 import { DayHeader } from '@/components/DayHeader';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
+import { WalletCardSpendingCard } from '@/components/WalletCardSpendingCard';
 import { WalletPeriodCard } from '@/components/WalletPeriodCard';
 import { TransactionRow } from '@/components/TransactionRow';
 import { WalletRewardsCard } from '@/components/WalletRewardsCard';
@@ -182,6 +183,9 @@ export default function WalletTransactionsScreen() {
             )}
             {periodQ.data && walletQ.data ? (
               <WalletPeriodCard summary={periodQ.data} currency={walletQ.data.currency} />
+            ) : null}
+            {walletQ.data?.extra_cards?.length ? (
+              <WalletCardSpendingCard wallet={walletQ.data} from={range.from} to={range.to} />
             ) : null}
           </>
         ) : null}

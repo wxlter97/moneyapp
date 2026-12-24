@@ -41,6 +41,7 @@ jest.mock('@/api/queries', () => ({
   useCardProducts: () => ({ data: [] }),
   useLoyaltyMerchants: () => ({ data: [] }),
   useCategories: () => ({ data: [mockComida], isLoading: false }),
+  useConfirmEmailImport: () => mockNone,
   useCreateTransaction: () => mockNone,
   useDeleteTransaction: () => mockNone,
   useHasFeature: () => false,
