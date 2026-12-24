@@ -8,6 +8,12 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.20.0] - 2026-12-23
+
+### Cambiado
+- Atajos: nuevas instrucciones para registrar gastos solos con las notificaciones del banco (iOS 27) o con Wallet. El token y la dirección se copian listos para pegar.
+- Si el atajo no reconoce el comercio, el gasto queda en Importaciones para elegir la categoría; antes se perdía.
+
 ## [1.19.0] - 2026-12-23
 
 ### Agregado

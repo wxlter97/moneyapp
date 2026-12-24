@@ -118,10 +118,8 @@ export default function ShortcutsScreen() {
       >
         <Card>
           <Text className="text-text-muted text-sm leading-5">
-            Agregá un gasto a este presupuesto desde un Atajo de Apple Shortcuts, sin
-            abrir la app — por ejemplo, disparado por la notificación de Apple Pay
-            apenas pagás con la tarjeta. Cada token queda fijo a una cartera; para
-            cargar a otra cartera, generá otro.
+            Registrá los gastos solos cuando tu banco o Wallet te avisan de una compra, sin abrir la
+            app. Cada token queda fijo a una cartera; para otra tarjeta, generá otro.
           </Text>
         </Card>
 
@@ -299,7 +297,8 @@ function RevealedTokenCard({
 
   async function onCopy() {
     if (!token.token) return;
-    await Clipboard.setStringAsync(token.token);
+    // A mano se pega entero en el encabezado; el Atajo ya armado pone el «Bearer» él.
+    await Clipboard.setStringAsync(canInstall ? token.token : `Bearer ${token.token}`);
     haptics.success();
     setCopied(true);
     setCopiedOnce(true);
@@ -314,7 +313,7 @@ function RevealedTokenCard({
       <Text className="text-text-muted mt-1 text-xs leading-4">
         {canInstall
           ? 'Copialo y después instalá el Atajo: te lo va a pedir al importarlo.'
-          : 'Pegalo en el paso "Obtener contenido de URL" del Atajo, en el header Authorization.'}
+          : 'Se copia listo para pegar en el encabezado Authorization (paso 4 de abajo).'}
       </Text>
 
       <Pressable
@@ -352,35 +351,57 @@ function RevealedTokenCard({
 
 function SetupInstructionsCard({ manualAlternative }: { manualAlternative: boolean }) {
   return (
-    <Card title={manualAlternative ? 'O armalo a mano' : 'Cómo armarlo en Shortcuts'}>
+    <Card title={manualAlternative ? 'O armalo a mano' : 'Cómo armarlo en el iPhone'}>
       <View className="gap-3">
-        <Step n={1} text="Disparador: “Cuando reciba una notificación” de Wallet (o corré el Atajo a mano)." />
-        <Step n={2} text="Obtené el monto y el comercio del texto de la notificación." />
-        <Step n={3} text="Acción “Obtener contenido de URL” — POST a la dirección de abajo." />
-        <Step n={4} text="Header Authorization: Bearer + el token de arriba. Body JSON con amount y merchant." />
-
-        <View className="gap-1.5 rounded-xl bg-surface-2 px-3 py-3">
-          <Text className="text-text-muted text-[10px] uppercase tracking-wide">URL</Text>
-          <Text className="text-text text-xs" style={{ fontFamily: fonts.semibold }} selectable>
-            {QUICK_ADD_URL}
-          </Text>
-        </View>
-
-        <View className="gap-1 rounded-xl bg-surface-2 px-3 py-3">
-          <Text className="text-text-muted text-[10px] uppercase tracking-wide">Body (JSON)</Text>
-          <Text className="text-text text-xs" selectable style={{ fontFamily: fonts.semibold }}>
-            {'{ "amount": 12.50, "merchant": "Super Selectos" }'}
-          </Text>
-        </View>
+        <Step n={1} text="Generá un token arriba y copialo." />
+        <Step
+          n={2}
+          text="En la app Atajos: Automatización → nueva → «Notificación» (iOS 27 o posterior). Elegí la app de tu banco, o Wallet, y que se ejecute de inmediato, sin preguntar."
+        />
+        <Step n={3} text="Agregá la acción «Obtener contenido de URL» con esta dirección y el método POST." />
+        <CopyRow label="URL" value={QUICK_ADD_URL} />
+        <Step n={4} text="En Encabezados, agregá Authorization y pegá el token." />
+        <Step
+          n={5}
+          text="En el cuerpo (JSON), agregá dos campos de texto: title con el título de la notificación y text con su contenido."
+        />
 
         <Text className="text-text-muted text-xs leading-4">
-          Sin &quot;category&quot; (o con &quot;category&quot;: &quot;auto&quot;) adivinamos la categoría por cómo
-          categorizaste antes ese mismo comercio. Si nunca la usaste, la respuesta trae
-          la lista de categorías para que el Atajo te pregunte y reintente con el id
-          elegido.
+          Leemos el monto y el comercio de la notificación. Si ya conocemos el comercio, el gasto se
+          registra solo; si no, queda en Importaciones para que elijas la categoría. Los avisos sin
+          monto se ignoran.
+        </Text>
+        <Text className="text-text-muted text-xs leading-4">
+          ¿Pagás con Apple Pay o tenés un iOS anterior? Usá el disparador «Wallet» (o «Transacción») y
+          mandá amount con el monto y merchant con el comercio, en vez de title y text.
         </Text>
       </View>
     </Card>
+  );
+}
+
+function CopyRow({ label, value }: { label: string; value: string }) {
+  const colors = useColors();
+  const [copied, setCopied] = useState(false);
+  return (
+    <Pressable
+      onPress={async () => {
+        await Clipboard.setStringAsync(value);
+        haptics.success();
+        setCopied(true);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`Copiar ${label}`}
+      className="flex-row items-center gap-2 rounded-xl bg-surface-2 px-3 py-3 active:opacity-70"
+    >
+      <View className="flex-1 gap-1">
+        <Text className="text-text-muted text-[10px] uppercase tracking-wide">{label}</Text>
+        <Text className="text-text text-xs" style={{ fontFamily: fonts.semibold }}>
+          {value}
+        </Text>
+      </View>
+      <Icon name={copied ? 'check' : 'copy'} size={16} color={copied ? colors.income : colors.textMuted} />
+    </Pressable>
   );
 }
 
