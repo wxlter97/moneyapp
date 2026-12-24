@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Switch, Text, View } from 'react-native';
+import { isAxiosError } from 'axios';
 import { useLocalSearchParams } from 'expo-router';
 
 import {
@@ -25,7 +26,7 @@ import { TextField } from '@/components/ui/TextField';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
 import { todayISO } from '@/lib/date';
-import { toNumber } from '@/lib/money';
+import { formatMoney, toNumber } from '@/lib/money';
 import { toast } from '@/store/snackbar';
 import { useUIStore } from '@/store/ui';
 import { useColors } from '@/theme';
@@ -45,7 +46,10 @@ export default function ConfirmImportScreen() {
   const hideAmounts = useUIStore((s) => s.hideAmounts);
   const categoriesQ = useCategories();
   const confirm = useConfirmEmailImport();
-  const disabledMessage = useModuleDisabled('email_import');
+  const emailDisabled = useModuleDisabled('email_import');
+  // Lo del atajo no depende de la importación por correo.
+  const fromShortcut = !!logQ.data && !logQ.data.bank_schema;
+  const disabledMessage = fromShortcut ? null : emailDisabled;
 
   const [type, setType] = useState<CategoryType>('expense');
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -57,6 +61,7 @@ export default function ConfirmImportScreen() {
   const [ruleMerchant, setRuleMerchant] = useState('');
   const [openRow, setOpenRow] = useState<OpenRow>(null);
   const [prefilled, setPrefilled] = useState(false);
+  const [clashes, setClashes] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
 
@@ -66,7 +71,8 @@ export default function ConfirmImportScreen() {
   if (!prefilled && logQ.data && walletsQ.data) {
     const log = logQ.data;
     setWalletId(log.wallet ?? walletsQ.data.find((w) => w.purpose === 'spending')?.id ?? null);
-    if (log.extracted_amount) setAmount(toNumber(log.extracted_amount).toFixed(2));
+    // En otra moneda, ese número no es el que cobró la tarjeta.
+    if (log.extracted_amount && log.needs_review !== 'currency') setAmount(toNumber(log.extracted_amount).toFixed(2));
     if (log.extracted_date) setDate(log.extracted_date);
     setDescription(log.extracted_merchant || log.raw_email_subject || '');
     // Adivinada por comercio (ver `suggested_category` en el backend) --
@@ -78,6 +84,7 @@ export default function ConfirmImportScreen() {
 
   const walletOptions = (walletsQ.data ?? []).map((w) => walletOption(w, hideAmounts));
 
+  const duplicate = clashes || logQ.data?.needs_review === 'duplicate';
   const amountNum = Number(amount.replace(',', '.'));
   const canSubmit =
     Number.isFinite(amountNum) && amountNum > 0 && !!walletId && !!categoryId && !disabledMessage;
@@ -95,6 +102,7 @@ export default function ConfirmImportScreen() {
           amount: amountNum.toFixed(2),
           date,
           description: description.trim(),
+          ...(duplicate && { allow_duplicate: true }),
           ...(remember && ruleMerchant.trim() && { rule_merchant: ruleMerchant.trim() }),
         },
       });
@@ -103,6 +111,8 @@ export default function ConfirmImportScreen() {
       dismissModal();
     } catch (err) {
       haptics.error();
+      // Al cambiar el monto o la fecha puede coincidir con otra: el próximo toque la confirma.
+      if (isAxiosError(err) && err.response?.status === 409) setClashes(true);
       setFields(fieldErrors(err));
       setFormError(errorMessage(err, 'No se pudo confirmar la importación.'));
     }
@@ -126,7 +136,7 @@ export default function ConfirmImportScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Confirmar importación" />
-      <ProFeatureGate feature="import_email">
+      <ProFeatureGate feature={fromShortcut ? 'quick_add' : 'import_email'}>
       <View className="flex-1">
         <FormScroll contentContainerClassName="gap-4 py-2">
           {log ? (
@@ -140,6 +150,17 @@ export default function ConfirmImportScreen() {
           ) : null}
 
           {disabledMessage ? <Text className="text-warning text-sm">{disabledMessage}</Text> : null}
+          {log?.needs_review === 'currency' ? (
+            <Text className="text-warning text-sm">
+              El pago fue de {formatMoney(log.extracted_amount ?? '0', log.extracted_currency || 'USD')}. Poné el
+              monto que te cobró la tarjeta.
+            </Text>
+          ) : null}
+          {duplicate && !formError ? (
+            <Text className="text-warning text-sm">
+              Ya hay un gasto igual en esas fechas. Si es otra compra, guardalo; si no, volvé y descartalo.
+            </Text>
+          ) : null}
           {formError ? <Text className="text-expense text-sm">{formError}</Text> : null}
 
           <Segmented
@@ -247,7 +268,7 @@ export default function ConfirmImportScreen() {
             error={fields.description}
           />
 
-          <Button label="Confirmar e importar" disabled={!canSubmit} loading={confirm.isPending} onPress={onSubmit} />
+          <Button label={duplicate ? 'Es otra compra, guardar' : 'Confirmar e importar'} disabled={!canSubmit} loading={confirm.isPending} onPress={onSubmit} />
         </FormScroll>
       </View>
       </ProFeatureGate>

@@ -1,8 +1,12 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AxiosError } from 'axios';
 
 import type { Category, Transaction, Wallet } from '@/api/types';
 import { CategoryForm } from '@/components/CategoryForm';
 import { TransactionForm } from '@/components/TransactionForm';
+import { useAuthStore } from '@/store/auth';
+import { useOutboxStore } from '@/store/outbox';
+import { useWorkspaceStore } from '@/store/workspace';
 
 // Los formularios precargan sus campos durante el render (no en un efecto): estos
 // tests fijan que el resultado sigue siendo el mismo -- valores puestos en la primera
@@ -96,6 +100,33 @@ describe('TransactionForm: precarga', () => {
     expect(await screen.findByDisplayValue('Suscripción')).toBeTruthy();
     expect(screen.getByText('Cuenta principal')).toBeTruthy();
     expect(screen.queryByText('Tarjeta favorita')).toBeNull();
+  });
+});
+
+describe('TransactionForm: sin conexión', () => {
+  it('lo guarda en el dispositivo; con respuesta del servidor, muestra el error', async () => {
+    useAuthStore.setState({ user: { id: 7 } as never });
+    useWorkspaceStore.setState({ activeId: 'ws' });
+    const prefill = {
+      type: 'expense', amount: '12.50', categoryId: 'c1', walletId: 'w1', toWalletId: null,
+      date: '2026-08-15', note: 'Pupusas',
+    } as never;
+
+    const rejected = new AxiosError('x');
+    rejected.response = { status: 400, data: { detail: 'No se puede.' } } as never;
+    mockNone.mutateAsync.mockRejectedValueOnce(rejected);
+    await render(<TransactionForm prefill={prefill} />);
+    await fireEvent.press(await screen.findByText(/^Guardar/));
+    expect(await screen.findByText('No se puede.')).toBeTruthy();
+    expect(useOutboxStore.getState().items).toEqual([]);
+
+    mockNone.mutateAsync.mockRejectedValueOnce(new AxiosError('Network Error'));
+    await fireEvent.press(screen.getByText(/^Guardar/));
+    await waitFor(() => expect(useOutboxStore.getState().items).toHaveLength(1));
+    const [item] = useOutboxStore.getState().items;
+    expect(item).toMatchObject({ userId: 7, workspaceId: 'ws', input: { amount: '12.50', wallet: 'w1' } });
+    // El mismo id con el que se intentó: si llegó igual, no se repite.
+    expect(mockNone.mutateAsync).toHaveBeenLastCalledWith(expect.objectContaining({ client_id: item.id }));
   });
 });
 

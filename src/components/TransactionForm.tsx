@@ -52,7 +52,9 @@ import { fonts } from '@/theme/typography';
 import { todayISO } from '@/lib/date';
 import { autopayRate, matchMerchant, merchantOptions, pickRate, qualifies } from '@/lib/loyaltyRate';
 import { currencySymbol, formatMoney, formatNumber, toNumber } from '@/lib/money';
+import { useAuthStore } from '@/store/auth';
 import { pickDefaultWallet, useLastWalletStore } from '@/store/lastWallet';
+import { isOffline, newClientId, useOutboxStore } from '@/store/outbox';
 import { toast, useSnackbarStore } from '@/store/snackbar';
 import { useUIStore } from '@/store/ui';
 import { useWorkspaceStore } from '@/store/workspace';
@@ -171,6 +173,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   const [isRefundable, setIsRefundable] = useState(false);
   const [isAutopay, setIsAutopay] = useState(false);
   const [chosenMerchantId, setChosenMerchantId] = useState<string | null>(null);
+  const [clientId] = useState(newClientId);
   const [formError, setFormError] = useState<string | null>(null);
   // Mini-formulario inline de "Registrar reembolso" -- ver más abajo. No es
   // un campo de la transacción: crea OTRA transacción (el ingreso real que
@@ -222,6 +225,8 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   const workspaceId = useWorkspaceStore((s) => s.activeId);
   const lastWalletReady = useLastWalletStore((s) => s.hydrated);
   const lastWalletId = useLastWalletStore((s) => (workspaceId ? s.byWorkspace[workspaceId] : undefined));
+  const userId = useAuthStore((s) => s.user?.id);
+  const addToOutbox = useOutboxStore((s) => s.add);
   const rememberWallet = useLastWalletStore((s) => s.remember);
   const defaultWalletId = useMemo(
     () => (lastWalletReady ? pickDefaultWallet(assignableWallets, lastWalletId) : null),
@@ -620,7 +625,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
       if (editing) {
         await update.mutateAsync({ id: transactionId!, input: payload });
       } else {
-        const created = await create.mutateAsync(payload);
+        const created = await create.mutateAsync({ ...payload, client_id: clientId });
         track('transaction_created', { channel: entryChannel, type });
         if (workspaceId) rememberWallet(workspaceId, walletId);
         if (pendingReceipt) {
@@ -635,6 +640,17 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
       else toast(editing ? 'Cambios guardados.' : SAVED_MESSAGE[type]);
       dismissModal();
     } catch (err) {
+      if (!editing && isOffline(err) && userId != null && workspaceId) {
+        addToOutbox({ id: clientId, userId, workspaceId, input: payload });
+        rememberWallet(workspaceId, walletId);
+        showSnackbar({
+          message: pendingReceipt
+            ? 'Sin conexión: quedó en este dispositivo, sin el recibo. Se envía solo.'
+            : 'Sin conexión: quedó en este dispositivo y se envía solo.',
+        });
+        dismissModal();
+        return;
+      }
       setDuplicateWarning(null);
       setFields(fieldErrors(err));
       setFormError(errorMessage(err, 'No se pudo guardar la transacción.'));
@@ -858,6 +874,11 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
             loading={categoriesQ.isLoading}
             error={fields.category}
           />
+          {editing && existing.data?.category_guessed && categoryId === existing.data.category ? (
+            <Text className="text-warning text-xs">
+              La elegimos por el comercio. Si está bien, tocá Guardar y se quita la marca.
+            </Text>
+          ) : null}
 
           <PickerRow
             label={isTransfer ? 'Desde' : 'Cartera'}

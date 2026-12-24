@@ -148,6 +148,12 @@ export function actionsForNotification(
       );
       break;
     }
+    // Aviso local del iPhone (ver `native/PaymentShortcut.swift`).
+    case 'payment_registered': {
+      const id = str(data.transaction_id);
+      if (id) actions.push({ kind: 'route', label: 'Ver gasto', href: `/transaction/${id}` as Href });
+      break;
+    }
     case 'subscription_renewal_due':
     case 'subscription_expired':
       actions.push({ kind: 'route', label: 'Ver mi plan', href: '/pro' });

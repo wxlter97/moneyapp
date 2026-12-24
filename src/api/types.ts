@@ -483,6 +483,8 @@ export interface Transaction {
   /** Comercio con beneficio elegido al registrar el gasto (gana al reconocido en la descripción). */
   merchant: UUID | null;
   source: TransactionSource;
+  /** La categoría se adivinó con poca certeza. Se apaga al guardar el movimiento. */
+  category_guessed?: boolean;
   is_recurring: boolean;
   /** Gasto que se espera recuperar (reembolso de trabajo, seguro, etc.).
    * Editable -- es sólo un marcador para llevar control, no mueve plata. */
@@ -586,6 +588,8 @@ export interface TransactionImportResult {
  * - transfer: `type: 'transfer'` + `to_wallet`; sin categoría.
  */
 export interface TransactionInput {
+  /** Queda como id del movimiento: enviarlo dos veces no lo repite. */
+  client_id?: UUID;
   type?: TransactionType;
   wallet: UUID;
   to_wallet?: UUID | null;
@@ -1015,6 +1019,8 @@ export interface EmailImportLog {
   wallet: UUID | null;
   raw_email_subject: string;
   extracted_amount: Money | null;
+  /** Vacía = la de la cartera. */
+  extracted_currency?: string;
   extracted_merchant: string;
   extracted_date: ISODate | null;
   resulting_transaction: UUID | null;
@@ -1024,7 +1030,7 @@ export interface EmailImportLog {
   suggested_category_name: string | null;
   suggested_by: 'rule' | 'history' | null;
   /** Por qué no se puede confirmar junto con otras; `null` = lista (si está pendiente). */
-  needs_review: 'data' | 'wallet' | 'category' | 'duplicate' | null;
+  needs_review: 'data' | 'wallet' | 'currency' | 'category' | 'duplicate' | null;
   created_at: ISODateTime;
 }
 
@@ -1035,6 +1041,8 @@ export interface ConfirmEmailImportInput {
   amount?: string;
   date?: ISODate;
   description?: string;
+  /** Guardarla aunque ya haya una igual. */
+  allow_duplicate?: boolean;
   /** Crea (o cambia) la regla «este comercio siempre va a `category`». */
   rule_merchant?: string;
 }

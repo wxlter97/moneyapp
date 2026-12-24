@@ -113,6 +113,14 @@ export function addNotificationTapListener(
   return () => sub.remove();
 }
 
+/** Permiso para los avisos que manda el propio teléfono (no necesitan push). */
+export async function askNotificationPermission(): Promise<boolean> {
+  const current = await Notifications.getPermissionsAsync().catch(() => null);
+  if (!current || current.granted) return !!current;
+  const asked = await Notifications.requestPermissionsAsync().catch(() => null);
+  return !!asked?.granted;
+}
+
 export type PushPermission = 'granted' | 'denied' | 'default' | 'unsupported';
 
 export interface PushStatus {

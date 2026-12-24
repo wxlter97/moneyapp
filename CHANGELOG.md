@@ -8,6 +8,21 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.23.0] - 2026-12-24
+
+### Agregado
+- Se pueden anotar movimientos sin conexión: quedan en el dispositivo y se envían solos cuando vuelve. Un aviso arriba dice cuántos faltan y permite verlos o descartarlos.
+- iPhone: los pagos con Apple Pay hechos sin señal se guardan y se envían al abrir la app o con el siguiente pago. Nunca se registran dos veces.
+- iPhone: después de cada pago, un aviso dice en qué categoría quedó. Al tocarlo se abre el gasto.
+- Los gastos con la categoría adivinada llevan la marca «automático» y se pueden filtrar. Al guardarlos, se quita.
+
+### Cambiado
+- Un pago que parece repetido queda en Importaciones para decidir; antes se rechazaba. Ahí se puede guardar con «Es otra compra, guardar».
+
+### Corregido
+- Un pago en otra moneda se registraba con el mismo número en la moneda de la cartera. Ahora queda en Importaciones para poner el monto.
+- Los gastos del atajo por revisar ya no dependen de la importación por correo.
+
 ## [1.22.0] - 2026-12-23
 
 ### Agregado

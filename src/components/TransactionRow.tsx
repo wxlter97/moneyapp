@@ -139,7 +139,7 @@ export function TransactionRow({
       : (txn.shares?.length ?? 0) > 0
         ? 'dividida entre personas'
         : null,
-    txn.is_refunded ? 'reembolsado' : txn.is_refundable ? 'reembolsable' : outOfBudget ? 'fuera de presupuesto' : badge,
+    txn.is_refunded ? 'reembolsado' : txn.is_refundable ? 'reembolsable' : outOfBudget ? 'fuera de presupuesto' : txn.category_guessed ? 'categoría automática' : badge,
   ]
     .filter(Boolean)
     .join(', ');
@@ -224,6 +224,10 @@ export function TransactionRow({
           ) : txn.type === 'expense' && !txn.counts_toward_budget ? (
             <View className="rounded-full bg-surface-2 px-2 py-0.5">
               <Text className="text-warning text-[10px] uppercase tracking-wide">s/pres.</Text>
+            </View>
+          ) : txn.category_guessed ? (
+            <View className="rounded-full bg-surface-2 px-2 py-0.5">
+              <Text className="text-warning text-[10px] uppercase tracking-wide">automático</Text>
             </View>
           ) : badge ? (
             <View className="rounded-full bg-surface-2 px-2 py-0.5">

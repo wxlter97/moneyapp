@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { useCreateWorkspace, useWorkspaces } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
+import { OutboxSync } from '@/components/OutboxSync';
 import { AppLockGate } from '@/components/security/AppLockGate';
 import {
   addNotificationTapListener,
@@ -190,6 +191,7 @@ export default function AppLayout() {
   return (
     <AppLockGate>
       <WidgetSync />
+      <OutboxSync />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
@@ -199,6 +201,10 @@ export default function AppLayout() {
         <Stack.Screen
           name="transaction/[id]"
           options={DIALOG_OPTIONS}
+        />
+        <Stack.Screen
+          name="pending"
+          options={{ presentation: 'modal', headerShown: false }}
         />
         <Stack.Screen
           name="wallet/new"

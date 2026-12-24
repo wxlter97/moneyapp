@@ -696,7 +696,10 @@ export const transactions = {
   /** Transacciones existentes que podrían ser la misma que se está por
    * cargar a mano -- no bloquea nada, sólo informa (ver TransactionForm). */
   checkDuplicate: (params: { wallet: string; amount: Money; date: string; exclude?: string }) =>
-    api.get<Transaction[]>('/transactions/check-duplicate/', { params }).then((r) => r.data),
+    api
+      // Es sólo una ayuda: con mala señal no vale la pena hacer esperar.
+      .get<Transaction[]>('/transactions/check-duplicate/', { params, timeout: 6_000 })
+      .then((r) => r.data),
 
   /** Bytes del .xlsx de la plantilla (con las carteras/categorías reales del
    * workspace ya cargadas como referencia), para descargarlo. */

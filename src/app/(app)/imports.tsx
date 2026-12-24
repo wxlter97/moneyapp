@@ -41,6 +41,7 @@ const STATUS_LABEL: Record<EmailImportStatus, string> = {
 const REVIEW_REASON: Record<NonNullable<EmailImportLog['needs_review']>, string> = {
   data: 'Falta el monto o la fecha.',
   wallet: 'Falta elegir la cartera.',
+  currency: 'Fue en otra moneda: falta el monto en la tuya.',
   category: 'Falta confirmar la categoría.',
   duplicate: 'Parece repetida: ya hay una igual en esas fechas.',
 };
@@ -73,9 +74,16 @@ export default function ImportsScreen() {
 
   const items = q.data ?? [];
   const ready =
-    showAll || oneByOne || !canConfirm || disabledMessage
+    showAll || oneByOne
       ? []
-      : items.filter((l) => l.status === 'pending' && l.needs_review === null && l.suggested_category);
+      : items.filter(
+          (l) =>
+            l.status === 'pending' &&
+            l.needs_review === null &&
+            l.suggested_category &&
+            // Lo del atajo no depende de la importación por correo.
+            (!l.bank_schema || (canConfirm && !disabledMessage)),
+        );
   const rest = items.filter((l) => !ready.includes(l));
   const failedCount = items.filter((log) => log.status === 'failed').length;
   const refresh = usePullRefresh(q.isFetching && !q.isLoading, () => q.refetch());
@@ -272,7 +280,7 @@ function ImportCard({
         </View>
         <View className="items-end gap-1">
           {log.extracted_amount ? (
-            <Money value={log.extracted_amount} currency={currency} className="text-sm font-semibold" />
+            <Money value={log.extracted_amount} currency={log.extracted_currency || currency} className="text-sm font-semibold" />
           ) : null}
           {!isPending ? (
             <View className="rounded-full bg-surface-2 px-2 py-0.5">
