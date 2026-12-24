@@ -14,6 +14,7 @@ import type { User } from '@/api/types';
 import { getCachedPushDevice, clearCachedPushDevice } from '@/lib/notifications';
 import { queryClient } from '@/lib/queryClient';
 import { unsubscribeWebPush } from '@/lib/webPush';
+import { clearWidgets } from '@/widgets/clearWidgets';
 import { asyncKVStorage } from './kvStorage';
 import { getPendingReferral, useReferralStore } from './referral';
 import { useWorkspaceStore } from './workspace';
@@ -195,8 +196,10 @@ registerAuthFailureHandler(() => {
 });
 
 useAuthStore.subscribe((s, prev) => {
-  if (s.status === 'anonymous') void asyncKVStorage.removeItem(USER_KEY).catch(() => {});
-  else if (s.user && s.user !== prev.user) {
+  if (s.status === 'anonymous') {
+    void asyncKVStorage.removeItem(USER_KEY).catch(() => {});
+    if (prev.status !== 'anonymous') clearWidgets();
+  } else if (s.user && s.user !== prev.user) {
     void asyncKVStorage.setItem(USER_KEY, JSON.stringify(s.user)).catch(() => {});
   }
 });

@@ -18,6 +18,7 @@ import { useAuthStore } from '@/store/auth';
 import { useSecurityStore } from '@/store/security';
 import { useWorkspaceStore } from '@/store/workspace';
 import { useColors } from '@/theme';
+import { WidgetSync } from '@/widgets/WidgetSync';
 
 // Al recargar (o entrar por un enlace directo) estando en un formulario de
 // `DIALOG_OPTIONS`, monta las tabs detrás: sin esto el diálogo quedaba sobre
@@ -188,6 +189,7 @@ export default function AppLayout() {
 
   return (
     <AppLockGate>
+      <WidgetSync />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
