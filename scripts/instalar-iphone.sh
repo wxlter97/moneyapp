@@ -1,6 +1,6 @@
 #!/bin/sh
 # Instala la versión de prueba en el iPhone conectado por cable, con una cuenta
-# gratuita de Apple. Caduca a los 7 días: se vuelve a ejecutar para renovarla.
+# gratuita de Apple. La firma dura 7 días y la renueva sola ~/projects/apps-iphone.
 set -e
 cd "$(dirname "$0")/.."
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 APP_VARIANT=prueba
@@ -40,5 +40,6 @@ compilar() {
 compilar -destination generic/platform=iOS ||
   compilar -destination "id=$2" -allowProvisioningDeviceRegistration
 
-xcrun devicectl device install app --device "$1" "$TMP/dd/Build/Products/Release-iphoneos/porksupuesto.app"
+# Guarda la compilación, la firma por 7 días y la instala; desde ahí se renueva sola.
+"$HOME/projects/apps-iphone/firmar.py" instalar "$TMP/dd/Build/Products/Release-iphoneos/porksupuesto.app"
 echo "Instalada. Si no abre: Ajustes > General > VPN y gestión de dispositivos > confiar."
