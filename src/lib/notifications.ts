@@ -103,14 +103,30 @@ export function registerDevice(device: RegisteredDevice): Promise<void> {
     : pushDevices.register(device.token, device.platform);
 }
 
-/** Se dispara al tocar una notificación (app en background o cerrada). */
+/** Se dispara al tocar una notificación. Si el toque abrió la app, llegó antes de que
+ * hubiera quien escuchara: se busca aparte. */
 export function addNotificationTapListener(
   callback: (data: Record<string, unknown>) => void,
 ): () => void {
-  const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+  function onTap(response: Notifications.NotificationResponse) {
+    // Un botón del aviso lo atiende el código nativo, sin abrir nada.
+    if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    // Que no se vuelva a abrir al montar de nuevo (p. ej. tras cerrar sesión y entrar).
+    if (Platform.OS !== 'web') Notifications.clearLastNotificationResponse();
     callback(response.notification.request.content.data ?? {});
-  });
+  }
+  const opened = Platform.OS === 'web' ? null : Notifications.getLastNotificationResponse();
+  if (opened) onTap(opened);
+  const sub = Notifications.addNotificationResponseReceivedListener(onTap);
   return () => sub.remove();
+}
+
+/** Permiso para los avisos que manda el propio teléfono (no necesitan push). */
+export async function askNotificationPermission(): Promise<boolean> {
+  const current = await Notifications.getPermissionsAsync().catch(() => null);
+  if (!current || current.granted) return !!current;
+  const asked = await Notifications.requestPermissionsAsync().catch(() => null);
+  return !!asked?.granted;
 }
 
 export type PushPermission = 'granted' | 'denied' | 'default' | 'unsupported';

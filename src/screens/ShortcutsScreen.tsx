@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import { useQueryClient } from '@tanstack/react-query';
 
 import {
   useCreatePersonalToken,
@@ -23,14 +24,19 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { config } from '@/config';
 import {
   activateShortcutWallet,
+  clearShortcutPayments,
+  flushShortcutPayments,
   forgetShortcutToken,
   hasPaymentShortcut,
+  pendingShortcutPayments,
   shortcutWallets,
 } from '@/lib/paymentShortcut';
 import { formatDateTime } from '@/lib/date';
 import { haptics } from '@/lib/haptics';
+import { askNotificationPermission } from '@/lib/notifications';
 import { notifyError } from '@/lib/notifyError';
 import { sharePaymentShortcut } from '@/lib/sharePaymentShortcut';
+import { toast } from '@/store/snackbar';
 import { useWorkspaceStore } from '@/store/workspace';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
@@ -225,10 +231,38 @@ function NativeActionCards() {
   const { data: tokens } = usePersonalTokens();
   const { data: wallets, isLoading } = useWallets();
   const workspaceId = useWorkspaceStore((s) => s.activeId);
+  const queryClient = useQueryClient();
   const createToken = useCreatePersonalToken();
   const deleteToken = useDeletePersonalToken();
   const [saved, setSaved] = useState(shortcutWallets);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(0);
+  const [sending, setSending] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+
+  useEffect(() => {
+    void pendingShortcutPayments().then(setWaiting);
+  }, []);
+
+  async function onSendWaiting() {
+    setSending(true);
+    try {
+      if ((await flushShortcutPayments()) > 0) {
+        void queryClient.invalidateQueries({ queryKey: ['ws'], type: 'all' });
+      }
+      const left = await pendingShortcutPayments();
+      setWaiting(left);
+      if (left > 0) toast('No se pudieron enviar. Revisá la conexión y que la cartera esté activada.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function onDiscardWaiting() {
+    await clearShortcutPayments().catch((err) => notifyError(err, 'No se pudieron descartar.'));
+    setDiscarding(false);
+    setWaiting(await pendingShortcutPayments());
+  }
 
   async function onToggle(walletId: string, tokenId: string | undefined) {
     if (!workspaceId) return;
@@ -241,6 +275,8 @@ function NativeActionCards() {
         const created = await createToken.mutateAsync({ name: 'Acción de Atajos', walletId });
         try {
           activateShortcutWallet(created, workspaceId);
+          // Para avisar qué se registró; sin permiso, igual se registra.
+          await askNotificationPermission();
         } catch (err) {
           // Que no quede en el servidor un token que nadie tiene.
           await deleteToken.mutateAsync(created.id).catch(() => {});
@@ -267,6 +303,33 @@ function NativeActionCards() {
 
   return (
     <>
+      {waiting > 0 ? (
+        <Card title={waiting === 1 ? '1 pago sin enviar' : `${waiting} pagos sin enviar`}>
+          <View className="gap-3">
+            <Text className="text-text-muted text-sm leading-5">
+              {discarding
+                ? '¿Descartarlos? No quedaron registrados en ningún otro lado.'
+                : 'Se guardaron en este iPhone porque no había conexión o la cartera no estaba activada.'}
+            </Text>
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <Button
+                  label={discarding ? 'Cancelar' : 'Descartar'}
+                  variant="ghost"
+                  onPress={() => setDiscarding((d) => !d)}
+                />
+              </View>
+              <View className="flex-1">
+                <Button
+                  label={discarding ? 'Descartar' : 'Enviar ahora'}
+                  loading={sending}
+                  onPress={discarding ? onDiscardWaiting : onSendWaiting}
+                />
+              </View>
+            </View>
+          </View>
+        </Card>
+      ) : null}
       <Card title="1. Activá la cartera de tu tarjeta">
         {isLoading ? <LoadingState /> : null}
         {(wallets ?? []).map((w, i) => {
@@ -326,7 +389,8 @@ function NativeActionCards() {
           </Text>
           <Text className="text-text-muted text-xs leading-4">
             Funciona al pagar con Apple Pay acercando el iPhone (iOS 27 o posterior). Si no
-            reconocemos el comercio, el gasto queda en Importaciones para que elijas la categoría.
+            reconocemos el comercio, si parece repetido o si es en otra moneda, el gasto queda en
+            Importaciones para que lo revises. Sin señal, se guarda y se envía después.
           </Text>
         </View>
       </Card>

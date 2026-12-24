@@ -7,6 +7,7 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => false },
 }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
+jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
 jest.mock('@/config', () => ({ config: { apiUrl: 'https://api.example.com/api/v1' } }));
 
 const mockShare = jest.fn(async (..._args: unknown[]) => {});
@@ -27,10 +28,18 @@ jest.mock('expo-file-system', () => ({
 }));
 
 // El módulo nativo: guarda en memoria lo que en el iPhone va al llavero.
-const mockStore = { json: null as string | null, ok: true };
+const mockStore = { json: null as string | null, ok: true, waiting: 0 };
+const mockAsk = jest.fn(async () => true);
+jest.mock('@/lib/notifications', () => ({ askNotificationPermission: () => mockAsk() }));
 jest.mock('expo', () => ({
   requireOptionalNativeModule: () => ({
     read: () => mockStore.json,
+    pending: async () => mockStore.waiting,
+    flush: async () => {
+      const sent = mockStore.waiting;
+      mockStore.waiting = 0;
+      return sent;
+    },
     write: (json: string | null) => {
       if (mockStore.ok) mockStore.json = json;
       return mockStore.ok;
@@ -118,6 +127,14 @@ describe('ShortcutsScreen con la acción de la app', () => {
     );
     // «AEA1»: el archivo firmado; sin firma el iPhone no lo importa.
     expect(atob((mockWrite.mock.calls[0][0] as string).slice(0, 8)).slice(0, 4)).toBe('AEA1');
+  });
+
+  it('muestra los pagos que quedaron sin enviar y los envía', async () => {
+    mockStore.waiting = 2;
+    await render(<ShortcutsScreen />);
+    expect(await screen.findByText('2 pagos sin enviar')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Enviar ahora/ }));
+    await waitFor(() => expect(screen.queryByText('2 pagos sin enviar')).toBeNull());
   });
 
   it('si no se puede guardar en el iPhone, revoca el token recién creado', async () => {

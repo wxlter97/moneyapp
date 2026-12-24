@@ -15,11 +15,15 @@ export function newTransactionHref(params: Record<string, string | null | undefi
 }
 
 /** Desde qué cartera sale un pago hacia `targetId`: la cartera por defecto
- * (la misma que propone "Agregar transacción"), nunca la misma destino ni
+ * (la misma que propone "Agregar transacción") o una de gasto antes que un ahorro, nunca la misma destino ni
  * otra tarjeta de crédito -- pagar una tarjeta con otra no es el caso común. */
 export function pickSourceWallet(wallets: Wallet[], targetId: string): Wallet | undefined {
   const candidates = wallets.filter((w) => !w.is_archived && w.id !== targetId && w.kind !== 'credit');
-  return candidates.find((w) => w.is_default) ?? candidates[0];
+  return (
+    candidates.find((w) => w.is_default) ??
+    candidates.find((w) => w.purpose === 'spending') ??
+    candidates[0]
+  );
 }
 
 export function transferToHref(

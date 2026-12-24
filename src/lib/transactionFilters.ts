@@ -12,6 +12,7 @@ export type FlagKey =
   | 'is_autopay'
   | 'is_split'
   | 'is_shared'
+  | 'category_guessed'
   | 'off_budget';
 
 export interface TransactionFilters {
@@ -64,6 +65,7 @@ export const FLAGS: {
   { key: 'is_autopay', yes: 'Cargo automático', no: 'Sin cargo automático', matches: (t, w) => !!t.is_autopay === w },
   { key: 'is_split', yes: 'Divididas por categoría', no: 'Sin dividir por categoría', matches: (t, w) => !!t.split_group === w },
   { key: 'is_shared', yes: 'Divididas con personas', no: 'Sin dividir con personas', matches: (t, w) => (t.shares?.length ?? 0) > 0 === w },
+  { key: 'category_guessed', yes: 'Categoría automática', no: 'Categoría elegida', matches: (t, w) => !!t.category_guessed === w },
   {
     key: 'off_budget',
     yes: 'Fuera de presupuesto',

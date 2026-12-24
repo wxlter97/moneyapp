@@ -11,7 +11,7 @@ import * as authApi from '@/api/auth';
 import { loadTokens, registerAuthFailureHandler } from '@/api/client';
 import { pushDevices } from '@/api/resources';
 import type { User } from '@/api/types';
-import { clearPaymentShortcut, revokeShortcutTokens } from '@/lib/paymentShortcut';
+import { clearPaymentShortcut, flushShortcutPayments, revokeShortcutTokens } from '@/lib/paymentShortcut';
 import { getCachedPushDevice, clearCachedPushDevice } from '@/lib/notifications';
 import { queryClient } from '@/lib/queryClient';
 import { unsubscribeWebPush } from '@/lib/webPush';
@@ -181,6 +181,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
       if (device.platform === 'web') await unsubscribeWebPush().catch(() => {});
       clearCachedPushDevice();
     }
+    // Lo que quedó sin enviar necesita esos tokens; sin señal no se espera de más.
+    await Promise.race([flushShortcutPayments(), new Promise((done) => setTimeout(done, 5000))]);
     await revokeShortcutTokens();
     await authApi.logout();
     useWorkspaceStore.getState().reset();

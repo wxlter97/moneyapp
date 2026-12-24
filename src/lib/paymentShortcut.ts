@@ -11,6 +11,9 @@ import { config } from '@/config';
 interface NativePaymentShortcut {
   read: () => string | null;
   write: (json: string | null) => boolean;
+  pending: () => Promise<number>;
+  flush: () => Promise<number>;
+  clearPending: () => Promise<void>;
 }
 
 /** `id` es el de la cartera. */
@@ -60,6 +63,20 @@ export function forgetShortcutToken(tokenId: string) {
   const wallets = shortcutWallets();
   const rest = wallets.filter((w) => w.tokenId !== tokenId);
   if (rest.length !== wallets.length) save(rest);
+}
+
+/** Pagos que se hicieron sin señal (o con la cartera desactivada) y siguen en el iPhone. */
+export async function pendingShortcutPayments(): Promise<number> {
+  return (await native?.pending().catch(() => 0)) ?? 0;
+}
+
+/** Los envía. Devuelve cuántos entraron. */
+export async function flushShortcutPayments(): Promise<number> {
+  return (await native?.flush().catch(() => 0)) ?? 0;
+}
+
+export async function clearShortcutPayments() {
+  await native?.clearPending();
 }
 
 /** Al cerrar sesión, antes de perder el acceso: que esos tokens no sigan valiendo. */

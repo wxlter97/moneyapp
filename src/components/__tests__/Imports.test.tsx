@@ -14,7 +14,7 @@ jest.mock('@/components/ProFeatureGate', () => ({
 }));
 
 const log = (over: Partial<EmailImportLog>): EmailImportLog => ({
-  id: 'a', status: 'pending', bank_schema: null, bank_name: 'BAC', wallet: 'w', raw_email_subject: '',
+  id: 'a', status: 'pending', bank_schema: 'bac', bank_name: 'BAC', wallet: 'w', raw_email_subject: '',
   extracted_amount: '12.50', extracted_merchant: 'UBER 881', extracted_date: '2026-12-20',
   resulting_transaction: null, error_message: '', suggested_category: 'c', suggested_category_name: 'Transporte',
   suggested_by: 'rule', needs_review: null, created_at: '2026-12-20T00:00:00Z', ...over,
@@ -79,6 +79,10 @@ describe('Importaciones', () => {
     mockHasFeature = false;
     await render(<ImportsScreen />);
     expect(screen.queryByText('Listas para confirmar')).toBeNull();
+    // Lo del atajo no depende de la importación por correo.
+    mockLogs = [log({ bank_schema: null, bank_name: null })];
+    await render(<ImportsScreen />);
+    expect(screen.getByText('Listas para confirmar')).toBeTruthy();
   });
 });
 
@@ -92,6 +96,26 @@ describe('Confirmar una', () => {
     expect(mockConfirm).toHaveBeenCalledWith({
       id: 'a', input: expect.objectContaining({ category: 'c', rule_merchant: 'Uber' }),
     });
+  });
+
+  it('una repetida se guarda diciendo que es otra compra', async () => {
+    mockLogs = [log({ needs_review: 'duplicate' })];
+    await render(<ConfirmImportScreen />);
+    await fireEvent.press(screen.getByText('Es otra compra, guardar'));
+    expect(mockConfirm).toHaveBeenCalledWith({
+      id: 'a', input: expect.objectContaining({ allow_duplicate: true }),
+    });
+  });
+
+  it('en otra moneda pide el monto en vez de copiarlo', async () => {
+    mockLogs = [log({ needs_review: 'currency', extracted_currency: 'EUR' })];
+    await render(<ConfirmImportScreen />);
+    expect(screen.getByText(/12\.50/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Confirmar e importar'));
+    expect(mockConfirm).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Monto'), '13.60');
+    await fireEvent.press(screen.getByText('Confirmar e importar'));
+    expect(mockConfirm).toHaveBeenCalledWith({ id: 'a', input: expect.objectContaining({ amount: '13.60' }) });
   });
 
   it('no ofrece crear la regla que ya se aplicó', async () => {

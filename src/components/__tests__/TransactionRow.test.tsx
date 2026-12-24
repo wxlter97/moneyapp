@@ -1,8 +1,11 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import type { Category, Transaction, Wallet } from '@/api/types';
 import { TransactionRow } from '@/components/TransactionRow';
 import { formatMoney, formatParens } from '@/lib/money';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
 // Sólo para poder distinguir QUÉ ícono se eligió (`Icon` de por sí renderiza
 // paths de SVG, sin ningún rastro del nombre en el árbol) -- no cambia nada
@@ -55,6 +58,18 @@ const ahorro = wallet('b', 'Ahorro');
 const super_ = category('c1', 'Supermercado');
 
 describe('TransactionRow', () => {
+  it('sin enviar: lo dice, abre la lista de pendientes y no se puede borrar del servidor', async () => {
+    const onPress = jest.fn();
+    await render(
+      <TransactionRow txn={{ ...baseTxn, unsent: true }} category={super_} wallet={cuenta} onPress={onPress} onSwipeDelete={jest.fn()} />,
+    );
+    expect(screen.getByText('sin enviar')).toBeTruthy();
+    expect(screen.queryByLabelText('Eliminar movimiento')).toBeNull();
+    await fireEvent.press(screen.getByRole('button'));
+    expect(onPress).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith('/pending');
+  });
+
   it('gasto: título es la categoría, monto entre paréntesis (negativo)', async () => {
     await render(<TransactionRow txn={baseTxn} category={super_} wallet={cuenta} />);
     expect(screen.getByText('Supermercado')).toBeTruthy();
