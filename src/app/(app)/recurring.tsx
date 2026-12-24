@@ -118,6 +118,20 @@ export default function RecurringScreen() {
             })}
           </Card>
         )}
+        {items.length > 0 ? (
+          <Pressable
+            onPress={() => {
+              haptics.tap();
+              router.push('/fixed-costs');
+            }}
+            accessibilityRole="button"
+            className="min-h-[44px] items-center justify-center active:opacity-60"
+          >
+            <Text className="text-primary text-sm" style={{ fontFamily: fonts.semibold }}>
+              Ver cuánto suman al año
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </Screen>
   );

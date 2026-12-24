@@ -15,6 +15,7 @@ import {
   useGamificationSummary,
   useHasFeature,
   useNetWorth,
+  usePeriodReview,
   useScheduled,
   useTags,
   useInfiniteTransactions,
@@ -53,6 +54,7 @@ import { haptics } from '@/lib/haptics';
 import { currentYearMonth, formatDayHeader, formatShortDate, monthRange, todayISO } from '@/lib/date';
 import { formatMoney, toNumber } from '@/lib/money';
 import { flattenPages, usePagedScroll } from '@/lib/pagedList';
+import { periodLabel, periodStart } from '@/lib/periods';
 import {
   breakdownByCategory,
   groupByDay,
@@ -353,6 +355,7 @@ function ResumenTab({ currency }: { currency: string }) {
 
       <StreakCard />
 
+      <PeriodReviewNudge />
       <SubscriptionsNudge />
 
       <ScheduledCard items={scheduled.data ?? []} loading={scheduled.isLoading} currency={currency} />
@@ -580,6 +583,42 @@ function SubscriptionsNudge() {
         <Text className="text-text-muted text-xs" numberOfLines={1}>
           {names}
           {items.length > 2 ? '…' : ''} · ¿los marcamos como recurrentes?
+        </Text>
+      </View>
+      <Icon name="chevron-right" size={14} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+/** Los primeros días de un período, invita a cerrar el anterior. */
+function PeriodReviewNudge() {
+  const colors = useColors();
+  const ws = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === s.activeId));
+  const period = ws?.budget_period ?? 'monthly';
+  const start = periodStart(todayISO(), period, ws?.week_start_day ?? 0);
+  const days = Math.round((Date.parse(todayISO()) - Date.parse(start)) / 86_400_000);
+  const show = (period === 'monthly' || period === 'yearly') && days < 7;
+  const q = usePeriodReview(undefined, show);
+  if (!show || !q.data || toNumber(q.data.budget.budgeted) <= 0) return null;
+  const changes = q.data.suggestions.length;
+  return (
+    <Pressable
+      onPress={() => {
+        haptics.tap();
+        router.push('/period-review');
+      }}
+      accessibilityRole="button"
+      className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 active:opacity-60"
+    >
+      <Icon name="calendar" size={18} color={colors.primary} />
+      <View className="flex-1">
+        <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
+          Cerrá {periodLabel(q.data.period_start, period).toLowerCase()}
+        </Text>
+        <Text className="text-text-muted text-xs">
+          {changes === 0
+            ? 'Mirá cómo te fue'
+            : `Cómo te fue y ${changes === 1 ? 'un ajuste' : `${changes} ajustes`} para tu presupuesto`}
         </Text>
       </View>
       <Icon name="chevron-right" size={14} color={colors.textMuted} />

@@ -243,6 +243,8 @@ export type NotificationKind =
   | 'statement_overdue'
   | 'insight'
   | 'monthly_summary'
+  | 'price_increase'
+  | 'period_review'
   | 'subscription_renewal_due'
   | 'subscription_expired';
 
@@ -761,6 +763,8 @@ export interface RecurringExpense {
   frequency: RecurrenceFrequency;
   next_due_date: ISODate;
   is_active: boolean;
+  /** Lo que se le sumó al presupuesto de su categoría por período para ir juntándolo. */
+  reserved_amount?: Money;
   created_at: ISODateTime;
   updated_at: ISODateTime;
 }
@@ -1329,6 +1333,112 @@ export interface MonthForecast {
   closing: Money | null;
   safe_daily: Money;
   safe_daily_basis: 'balance' | 'budget';
+}
+
+export interface ReviewItem {
+  category: UUID;
+  category_name: string | null;
+  amount: Money;
+}
+
+export interface BudgetSuggestion {
+  category: UUID;
+  category_name: string | null;
+  current: Money;
+  average: Money;
+  suggested: Money;
+}
+
+/** Cierre guiado de un período -- `reports/period-review/`. */
+export interface PeriodReview {
+  period_start: ISODate;
+  period_end: ISODate;
+  /** El período al que se le aplican las sugerencias. */
+  next_start: ISODate;
+  is_closed: boolean;
+  periods_compared: number;
+  base_currency: string;
+  income: Money;
+  expenses: Money;
+  savings: Money;
+  net: Money;
+  previous_expenses: Money | null;
+  budget: BudgetTotals;
+  /** `times`: en cuántos de los períodos comparados se pasó. */
+  over: (ReviewItem & { times: number })[];
+  surplus: ReviewItem[];
+  surplus_total: Money;
+  rollover_surplus: boolean;
+  suggestions: BudgetSuggestion[];
+}
+
+export interface FixedCost {
+  id: UUID;
+  name: string;
+  category: UUID | null;
+  category_name: string | null;
+  amount: Money;
+  frequency: RecurrenceFrequency;
+  next_due_date: ISODate;
+  monthly: Money;
+  yearly: Money;
+  /** Cuánto apartar por período; null si ya se paga así de seguido. */
+  reserve: Money | null;
+  /** Empezando hoy, lo que faltaría la primera vez que se pague. */
+  first_shortfall: Money | null;
+  is_reserved: boolean;
+}
+
+export interface PriceIncrease {
+  key: string;
+  name: string;
+  currency: string;
+  old_amount: Money;
+  new_amount: Money;
+  date: ISODate;
+  transaction: UUID;
+  recurring: UUID | null;
+}
+
+/** Pagos fijos llevados a su costo por mes y por año -- `reports/fixed-costs/`. */
+export interface FixedCosts {
+  base_currency: string;
+  budget_period: BudgetPeriod;
+  monthly: Money;
+  yearly: Money;
+  items: FixedCost[];
+  price_increases: PriceIncrease[];
+}
+
+export interface DebtItem {
+  wallet: UUID;
+  name: string;
+  balance: Money;
+  interest_rate: Money | null;
+  minimum: Money;
+  minimum_estimated: boolean;
+}
+
+export interface Payoff {
+  /** null: con ese pago no se termina nunca. */
+  months: number | null;
+  interest: Money | null;
+  order: { wallet: UUID; name: string; month: number }[];
+}
+
+/** En qué orden pagar las deudas -- `reports/debt-plan/`. */
+export interface DebtPlan {
+  base_currency: string;
+  debts: DebtItem[];
+  total: Money;
+  minimums: Money;
+  extra: Money;
+  missing_rate: boolean;
+  minimums_only: Payoff | null;
+  /** Primero la tasa más alta: la que menos intereses cuesta. */
+  avalanche: Payoff | null;
+  /** Primero la deuda más chica: la que antes se termina. */
+  snowball: Payoff | null;
 }
 
 /** Cuánto apartar este mes para una cartera de ahorro -- `reports/savings-plan/`. */

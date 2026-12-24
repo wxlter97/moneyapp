@@ -39,6 +39,8 @@ const KIND_ICON: Record<NotificationKind, IconName> = {
   import_failed: 'alert',
   insight: 'trending',
   monthly_summary: 'trending',
+  price_increase: 'trending',
+  period_review: 'calendar',
   subscription_renewal_due: 'gift',
   subscription_expired: 'gift',
 };
