@@ -30,6 +30,11 @@ import type {
   EmergencyFund,
   YearReview,
   FixedCosts,
+  ActiveDebtPlan,
+  DailyBalance,
+  DebtStrategy,
+  ProvisionChange,
+  SplitIncome,
   PeriodReview,
   CategoryInput,
   CategoryTrendsResponse,
@@ -176,6 +181,15 @@ export const workspaces = {
     api
       .patch<Workspace>(`/workspaces/${id}/`, { rollover_surplus }, { skipWorkspace: true })
       .then((r) => r.data),
+  /** Lo acumulado, vuelto a calcular desde el historial. Sin `apply` sólo lo muestra. */
+  recalculateProvisions: (id: string, apply: boolean) =>
+    api
+      .request<{ changes: ProvisionChange[] }>({
+        url: `/workspaces/${id}/recalculate-provisions/`,
+        method: apply ? 'post' : 'get',
+        skipWorkspace: true,
+      })
+      .then((r) => r.data.changes),
   /** Pone en cero lo acumulado de TODAS las categorías. Solo owner. */
   resetProvisions: (id: string) =>
     api
@@ -821,6 +835,24 @@ export const reports = {
     api
       .get<PeriodReview>('/reports/period-review/', { params: { period_start } })
       .then((r) => r.data),
+  /** Pasa a ahorro lo que sobró y lo descuenta de lo acumulado. */
+  moveSurplus: (input: { period_start: string; amount: string; from_wallet: string; to_wallet: string }) =>
+    api.post<PeriodReview>('/reports/period-review/', input).then((r) => r.data),
+  activeDebtPlan: () =>
+    api.get<{ plan: ActiveDebtPlan | null }>('/reports/debt-plan/active/').then((r) => r.data.plan),
+  followDebtPlan: (input: {
+    strategy: DebtStrategy;
+    extra: string;
+    from_wallet?: string;
+    first_payment?: string;
+  }) => api.post('/reports/debt-plan/active/', input).then(() => undefined),
+  retargetDebtPlan: () => api.patch('/reports/debt-plan/active/').then(() => undefined),
+  leaveDebtPlan: () => api.delete('/reports/debt-plan/active/').then(() => undefined),
+  dailyBalance: () => api.get<DailyBalance>('/reports/daily-balance/').then((r) => r.data),
+  splitIncome: (amount: string) =>
+    api.get<SplitIncome>('/reports/split-income/', { params: { amount } }).then((r) => r.data),
+  applySplit: (input: { from_wallet: string; transfers: { to_wallet: string; amount: string }[] }) =>
+    api.post<{ created: number }>('/reports/split-income/', input).then((r) => r.data),
   emergencyFund: () => api.get<EmergencyFund>('/reports/emergency-fund/').then((r) => r.data),
   yearReview: (year: number) =>
     api.get<YearReview>('/reports/year-review/', { params: { year } }).then((r) => r.data),

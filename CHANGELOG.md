@@ -8,6 +8,25 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.28.0] - 2026-12-24
+
+### Agregado
+- Saldo día a día (Herramientas → Planificar, y en Inicio): con cuánto terminás cada uno de los próximos 30 días y cuál es el más justo antes de tu próximo ingreso.
+- Repartir un ingreso: cuánto dejar para tus pagos, cuánto apartar para ahorro y deudas, y cuánto te queda libre por día. Inicio lo sugiere cuando te entra dinero.
+- Plan de deudas: «Seguir este plan» anota el pago extra cada mes y te dice si vas al día, adelantado o atrasado.
+- Cierre de período: pasar a ahorro lo que sobró, en un paso. Se descuenta de lo acumulado.
+- Presupuesto: «Volver a calcular lo acumulado» a partir de tus presupuestos y gastos, viendo antes qué cambia.
+- Ordenar Inicio: arrastrá las secciones y apagá las que no uses.
+
+### Cambiado
+- «Análisis» ahora son dos grupos: Planificar y Reportes. Monedas pasó a Organización y Leer estado de cuenta a Datos.
+- Al ajustar el presupuesto, lo que apartás para un pago se ve aparte y ya no se borra sin querer.
+- Qué ahorros cuentan para emergencias se guarda en tu cuenta, no en cada dispositivo. Si habías desmarcado alguno, hay que hacerlo de nuevo.
+
+### Corregido
+- El cierre de un período ya cerrado podía mostrar el sobrante duplicado.
+- Web: los campos de monto mostraban dos bordes al escribir.
+
 ## [1.27.0] - 2026-12-24
 
 ### Agregado

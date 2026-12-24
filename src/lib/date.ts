@@ -57,6 +57,10 @@ export function todayISO(now = new Date()): ISODate {
 }
 
 /** "31 ago" — fecha corta para listas. */
+export function daysAgoISO(days: number, now = new Date()): ISODate {
+  return todayISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days));
+}
+
 export function formatShortDate(iso: ISODate): string {
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;

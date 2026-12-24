@@ -293,6 +293,18 @@ export function useSetRolloverSurplus() {
   });
 }
 
+/** Vuelve a calcular lo acumulado desde el historial; sin `apply` sólo muestra qué cambia. */
+export function useRecalculateProvisions() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({
+    mutationFn: ({ id, apply }: { id: string; apply: boolean }) =>
+      res.workspaces.recalculateProvisions(id, apply),
+    onSuccess: (_changes, { apply }) => {
+      if (apply) invalidate();
+    },
+  });
+}
+
 /** Pone en cero lo acumulado de todas las categorías. Solo owner. */
 export function useResetProvisions() {
   const invalidate = useInvalidateWorkspace();
@@ -1737,6 +1749,58 @@ export function useDebtPlan(extra: string) {
     enabled: !!ws,
     placeholderData: (prev) => prev,
   });
+}
+
+export function useActiveDebtPlan() {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportActiveDebtPlan(),
+    queryFn: res.reports.activeDebtPlan,
+    enabled: !!ws,
+  });
+}
+
+export function useFollowDebtPlan() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({ mutationFn: res.reports.followDebtPlan, onSuccess: invalidate });
+}
+
+export function useRetargetDebtPlan() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({ mutationFn: res.reports.retargetDebtPlan, onSuccess: invalidate });
+}
+
+export function useLeaveDebtPlan() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({ mutationFn: res.reports.leaveDebtPlan, onSuccess: invalidate });
+}
+
+export function useMoveSurplus() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({ mutationFn: res.reports.moveSurplus, onSuccess: invalidate });
+}
+
+export function useDailyBalance(enabled = true) {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportDailyBalance(),
+    queryFn: res.reports.dailyBalance,
+    enabled: !!ws && enabled,
+  });
+}
+
+export function useSplitIncome(amount: string) {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportSplitIncome(amount),
+    queryFn: () => res.reports.splitIncome(amount),
+    enabled: !!ws && Number(amount) > 0,
+  });
+}
+
+export function useApplySplit() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({ mutationFn: res.reports.applySplit, onSuccess: invalidate });
 }
 
 export function useSetReserve() {

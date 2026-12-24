@@ -337,6 +337,8 @@ export interface Wallet {
   goal_amount: Money | null;
   goal_date: ISODate | null;
   monthly_contribution: Money | null;
+  /** Un ahorro que cuenta como fondo de emergencia. */
+  is_emergency_fund: boolean;
   /** Tasa de interés a ganar (solo `purpose: 'savings'`). `null` = no configurada. */
   savings_interest_rate: string | null;
   savings_interest_rate_period: SavingsInterestRatePeriod;
@@ -397,6 +399,7 @@ export interface WalletInput {
   goal_amount?: Money | null;
   goal_date?: ISODate | null;
   monthly_contribution?: Money | null;
+  is_emergency_fund?: boolean;
   savings_interest_rate?: string | null;
   savings_interest_rate_period?: SavingsInterestRatePeriod;
   savings_interest_compounding?: SavingsInterestCompounding;
@@ -679,6 +682,8 @@ export interface CategoryBudget {
   id: UUID;
   category: UUID;
   amount: Money;
+  /** La parte de `amount` que se aparta para un pago que no llega todos los períodos. */
+  reserved: Money;
   /** Inicio del período (ver `Workspace.budget_period`) -- cualquier fecha
    * dentro del período deseado sirve al escribir, el backend la ajusta al
    * inicio real (ver `CategoryBudgetInput`). */
@@ -1368,6 +1373,9 @@ export interface PeriodReview {
   over: (ReviewItem & { times: number })[];
   surplus: ReviewItem[];
   surplus_total: Money;
+  /** Lo que sigue acumulado y se puede pasar a ahorro. */
+  movable: ReviewItem[];
+  movable_total: Money;
   rollover_surplus: boolean;
   suggestions: BudgetSuggestion[];
 }
@@ -1447,7 +1455,78 @@ export interface EmergencyFund {
   months_averaged: number;
   /** null sin un mes cerrado de historial. */
   monthly_expenses: Money | null;
-  wallets: { id: UUID; name: string; balance: Money }[];
+  wallets: { id: UUID; name: string; balance: Money; is_emergency_fund: boolean }[];
+}
+
+export type DebtStrategy = 'avalanche' | 'snowball';
+
+/** El plan de deudas que se está siguiendo -- `reports/debt-plan/active/`. */
+export interface ActiveDebtPlan {
+  strategy: DebtStrategy;
+  extra: Money;
+  started_on: ISODate;
+  ends_on: ISODate;
+  starting_total: Money;
+  actual_total: Money;
+  /** Lo que se debería al terminar el último mes cumplido. */
+  expected_total: Money;
+  difference: Money;
+  status: 'on_track' | 'ahead' | 'behind' | 'done';
+  /** El pago extra programado. */
+  recurring: UUID | null;
+  target: { wallet: UUID; name: string } | null;
+  /** Se terminó la deuda a la que iba lo extra. */
+  needs_retarget: boolean;
+}
+
+export interface CashEvent {
+  date: ISODate;
+  kind: ScheduledItem['kind'];
+  description: string;
+  /** Negativo si sale. */
+  amount: Money;
+  /** El próximo pago de una tarjeta que todavía no corta. */
+  estimated: boolean;
+}
+
+export interface DailyPoint {
+  date: ISODate;
+  balance: Money;
+  events: CashEvent[];
+}
+
+/** Los próximos 30 días en las cuentas de gasto -- `reports/daily-balance/`. */
+export interface DailyBalance {
+  base_currency: string;
+  start_balance: Money;
+  /** null sin una semana de historial. */
+  daily_pace: Money | null;
+  days: DailyPoint[];
+  lowest: DailyPoint;
+  first_negative: ISODate | null;
+  next_income: CashEvent | null;
+}
+
+/** Cómo repartir un ingreso -- `reports/split-income/`. */
+export interface SplitIncome {
+  base_currency: string;
+  amount: Money;
+  /** Hasta cuándo tiene que alcanzar. */
+  until: ISODate;
+  days: number;
+  next_income: ISODate | null;
+  bills: CashEvent[];
+  bills_total: Money;
+  shortfall: Money;
+  transfers: { wallet: UUID; name: string; kind: 'debt' | 'savings'; amount: Money; wanted: Money }[];
+  free: Money;
+}
+
+export interface ProvisionChange {
+  category: UUID;
+  category_name: string;
+  current: Money;
+  recalculated: Money;
 }
 
 /** El año en números -- `reports/year-review/`. */

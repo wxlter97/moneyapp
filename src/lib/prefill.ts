@@ -5,6 +5,7 @@
 import type { Href } from 'expo-router';
 
 import type { Wallet } from '@/api/types';
+import { toNumber } from '@/lib/money';
 
 export function newTransactionHref(params: Record<string, string | null | undefined>): Href {
   const qs = Object.entries(params)
@@ -12,6 +13,11 @@ export function newTransactionHref(params: Record<string, string | null | undefi
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
     .join('&');
   return `/transaction/new?${qs}` as Href;
+}
+
+/** De la que más tiene a la que menos: la primera es la que mejor puede cubrir un pago. */
+export function byBalance(wallets: Wallet[]): Wallet[] {
+  return [...wallets].sort((a, b) => toNumber(b.current_balance) - toNumber(a.current_balance));
 }
 
 /** Desde qué cartera sale un pago hacia `targetId`: la cartera por defecto

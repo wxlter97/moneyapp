@@ -1,24 +1,27 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { usePeriodReview, useSetForwardCategoryBudget } from '@/api/queries';
-import { useAssignableWallets } from '@/api/queries/lookups';
+import { useMoveSurplus, usePeriodReview, useSetForwardCategoryBudget } from '@/api/queries';
+import { useAssignableWallets, walletOption } from '@/api/queries/lookups';
 import type { ISODate, PeriodReview } from '@/api/types';
 import { PeriodSwitcher } from '@/components/PeriodSwitcher';
+import { AmountInput } from '@/components/ui/AmountInput';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
+import { FormScroll } from '@/components/ui/FormScroll';
 import { dismissModal, ModalHeader } from '@/components/ui/ModalHeader';
 import { Money } from '@/components/ui/Money';
+import { PickerRow } from '@/components/ui/PickerRow';
 import { Screen } from '@/components/ui/Screen';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { todayISO } from '@/lib/date';
 import { haptics } from '@/lib/haptics';
-import { toNumber } from '@/lib/money';
+import { formatMoney, toNumber } from '@/lib/money';
 import { notifyError } from '@/lib/notifyError';
 import { periodLabel, periodStart, previousPeriodStart } from '@/lib/periods';
-import { transferToHref } from '@/lib/prefill';
+import { byBalance, pickSourceWallet, transferToHref } from '@/lib/prefill';
 import { toast } from '@/store/snackbar';
 import { useWorkspaceStore } from '@/store/workspace';
 import { useColors } from '@/theme';
@@ -39,7 +42,7 @@ export default function PeriodReviewScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader title="Cierre de período" />
-      <ScrollView contentContainerClassName="gap-4 py-2 pb-8">
+      <FormScroll contentContainerClassName="gap-4 py-2 pb-8">
         <PeriodSwitcher value={start} period={period} weekStart={weekStart} onChange={setOverride} clampToCurrent />
         {review.isLoading ? (
           <LoadingState />
@@ -49,7 +52,7 @@ export default function PeriodReviewScreen() {
           <>
             <Summary data={review.data} />
             <Over data={review.data} />
-            <Surplus data={review.data} />
+            <Surplus key={`surplus-${start}`} data={review.data} />
             {/* `key`: al cambiar de período se empieza con todas marcadas. */}
             <Suggestions
               key={start}
@@ -58,7 +61,7 @@ export default function PeriodReviewScreen() {
             />
           </>
         )}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }
@@ -148,13 +151,7 @@ function Over({ data }: { data: PeriodReview }) {
 }
 
 function Surplus({ data }: { data: PeriodReview }) {
-  const { data: assignable } = useAssignableWallets();
-  const wallets = assignable.filter((w) => w.currency === data.base_currency);
-  const to = wallets.find((w) => w.purpose === 'savings');
-  // Lo que sobró del presupuesto no siempre está en la cuenta: no proponer más que eso.
-  const amount = Math.min(toNumber(data.surplus_total), Math.max(0, toNumber(data.net)));
   if (data.surplus.length === 0) return null;
-
   return (
     <Card title={data.is_closed ? 'Qué te sobró' : 'Qué te queda'}>
       <View className="gap-3">
@@ -170,21 +167,49 @@ function Surplus({ data }: { data: PeriodReview }) {
         {data.surplus.length > 5 ? (
           <Text className="text-text-muted text-xs">y {data.surplus.length - 5} más</Text>
         ) : null}
-        {data.is_closed ? (
-          <Text className="text-text-muted text-xs">
-            {data.rollover_surplus
-              ? 'Se acumula solo en las categorías que acumulan. Si lo pasás a ahorro, poné en cero lo acumulado en Ajustar, para no contarlo dos veces.'
-              : 'No se acumula: podés activarlo en Ajustar presupuesto.'}
-          </Text>
-        ) : null}
-        {data.is_closed && amount >= 1 && to ? (
+        {data.is_closed ? <MoveToSavings data={data} /> : null}
+      </View>
+    </Card>
+  );
+}
+
+/** Pasa a ahorro lo que sobró. Si se acumula, el servidor lo descuenta de lo acumulado. */
+function MoveToSavings({ data }: { data: PeriodReview }) {
+  const { data: assignable } = useAssignableWallets();
+  const move = useMoveSurplus();
+  const [open, setOpen] = useState(false);
+  const [picker, setPicker] = useState<'from' | 'to' | null>(null);
+  const [from, setFrom] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null);
+  const [typed, setTyped] = useState<string | null>(null);
+
+  const currency = data.base_currency;
+  const wallets = byBalance(
+    assignable.filter((w) => w.currency === currency && w.kind !== 'credit' && w.purpose !== 'debt'),
+  );
+  const savings = wallets.filter((w) => w.purpose === 'savings');
+  const toId = to ?? savings[0]?.id ?? null;
+  const fromId = from ?? (toId ? pickSourceWallet(wallets, toId)?.id : undefined) ?? null;
+  const max = toNumber(data.rollover_surplus ? data.movable_total : data.surplus_total);
+  // Lo que sobró del presupuesto no siempre está en la cuenta: no proponer más que eso.
+  const suggested = Math.min(max, Math.max(0, toNumber(data.net)));
+  const amount = typed ?? suggested.toFixed(2);
+  const value = toNumber(amount);
+
+  if (!data.rollover_surplus) {
+    return (
+      <>
+        <Text className="text-text-muted text-xs">
+          No se acumula: podés activarlo en Ajustar presupuesto.
+        </Text>
+        {suggested >= 1 && toId ? (
           <Button
             variant="ghost"
             label="Pasar a ahorro"
             onPress={() =>
               router.push(
-                transferToHref(wallets, to.id, {
-                  amount: amount.toFixed(2),
+                transferToHref(wallets, toId, {
+                  amount: suggested.toFixed(2),
                   date: todayISO(),
                   note: 'Lo que sobró del presupuesto',
                 }),
@@ -192,8 +217,96 @@ function Surplus({ data }: { data: PeriodReview }) {
             }
           />
         ) : null}
+      </>
+    );
+  }
+  if (max < 1 || savings.length === 0) {
+    return (
+      <Text className="text-text-muted text-xs">
+        {max < 1
+          ? 'Ya lo pasaste a ahorro, o se está guardando para otro pago.'
+          : 'Se acumula solo para el período siguiente.'}
+      </Text>
+    );
+  }
+  if (!open) {
+    return (
+      <>
+        <Text className="text-text-muted text-xs">
+          Se acumula solo para el período siguiente. Si lo pasás a ahorro, se descuenta de ahí.
+        </Text>
+        <Button variant="ghost" label="Pasar a ahorro" onPress={() => setOpen(true)} />
+      </>
+    );
+  }
+
+  async function submit() {
+    if (!fromId || !toId) return;
+    try {
+      await move.mutateAsync({
+        period_start: data.period_start,
+        amount: value.toFixed(2),
+        from_wallet: fromId,
+        to_wallet: toId,
+      });
+      haptics.success();
+      toast('Listo: pasó a ahorro y ya no cuenta como acumulado.');
+      setOpen(false);
+      setTyped(null);
+    } catch (err) {
+      notifyError(err, 'No se pudo pasar a ahorro.');
+    }
+  }
+
+  return (
+    <View className="gap-3">
+      <AmountInput
+        label="Cuánto"
+        value={amount}
+        onChangeText={setTyped}
+        currency={currency}
+        error={value > max ? `De este período quedan ${formatMoney(max, currency)} para pasar.` : undefined}
+      />
+      {suggested < max ? (
+        <Text className="text-text-muted text-xs">
+          Del presupuesto te sobró más, pero en el período te quedó menos dinero.
+        </Text>
+      ) : null}
+      <View>
+        <PickerRow
+          label="Desde"
+          options={wallets.filter((w) => w.id !== toId).map((w) => walletOption(w))}
+          value={fromId}
+          onChange={(v) => {
+            setFrom(v);
+            setPicker(null);
+          }}
+          open={picker === 'from'}
+          onToggle={() => setPicker((p) => (p === 'from' ? null : 'from'))}
+        />
+        <PickerRow
+          label="Hacia"
+          options={savings.map((w) => walletOption(w))}
+          value={toId}
+          onChange={(v) => {
+            setTo(v);
+            if (v === fromId) setFrom(null);
+            setPicker(null);
+          }}
+          open={picker === 'to'}
+          onToggle={() => setPicker((p) => (p === 'to' ? null : 'to'))}
+        />
       </View>
-    </Card>
+      <Text className="text-text-muted text-xs">
+        Registra la transferencia en la app. El movimiento en tu banco lo hacés vos.
+      </Text>
+      <Button
+        label="Pasar a ahorro"
+        loading={move.isPending}
+        disabled={value <= 0 || value > max || !fromId || !toId}
+        onPress={submit}
+      />
+    </View>
   );
 }
 

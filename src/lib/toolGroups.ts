@@ -124,6 +124,12 @@ export const TOOL_GROUPS: ToolGroup[] = [
         feature: 'split_people',
       },
       {
+        icon: 'swap',
+        label: 'Monedas',
+        hint: 'Moneda base y tasas de cambio',
+        onPress: () => router.push('/currencies'),
+      },
+      {
         icon: 'bolt',
         label: 'Logros',
         hint: 'Racha sin gastos, fines de semana y badges',
@@ -132,27 +138,39 @@ export const TOOL_GROUPS: ToolGroup[] = [
     ],
   },
   {
-    id: 'analysis',
-    icon: 'trending',
-    label: 'Análisis',
-    hint: 'Cierre, pagos fijos, deudas y tendencias',
+    id: 'planning',
+    icon: 'calendar',
+    label: 'Planificar',
+    hint: 'Saldo, sueldo, cierre, pagos y deudas',
     tools: [
+      {
+        icon: 'trending',
+        label: 'Saldo día a día',
+        hint: 'Si te alcanza hasta el próximo ingreso',
+        onPress: () => router.push('/daily-balance'),
+      },
+      {
+        icon: 'swap',
+        label: 'Repartir un ingreso',
+        hint: 'Tu sueldo entre pagos, ahorro y libre',
+        onPress: () => router.push('/split-income'),
+      },
       {
         icon: 'calculator',
         label: '¿Me alcanza?',
-        hint: 'Cómo queda tu presupuesto si hacés esta compra',
+        hint: 'Cómo quedás si hacés esta compra',
         onPress: () => router.push('/can-afford'),
       },
       {
         icon: 'calendar',
         label: 'Cierre de período',
-        hint: 'Qué pasó, qué sobró y qué presupuesto poner ahora',
+        hint: 'Qué sobró y cómo ajustar el próximo',
         onPress: () => router.push('/period-review'),
       },
       {
         icon: 'repeat',
         label: 'Pagos fijos',
-        hint: 'Suscripciones y gastos anuales: cuánto suman y qué subió',
+        hint: 'Cuánto suman al año y qué subió',
         onPress: () => router.push('/fixed-costs'),
       },
       {
@@ -164,20 +182,28 @@ export const TOOL_GROUPS: ToolGroup[] = [
       {
         icon: 'archive',
         label: 'Fondo de emergencia',
-        hint: 'Cuántos meses de gastos cubren tus ahorros',
+        hint: 'Cuántos meses cubren tus ahorros',
         onPress: () => router.push('/emergency-fund'),
       },
+      {
+        icon: 'calculator',
+        label: 'Calculadoras',
+        hint: 'Préstamos, ahorro e interés',
+        onPress: () => Linking.openURL(MONEY_CALC_URL),
+      },
+    ],
+  },
+  {
+    id: 'reports',
+    icon: 'trending',
+    label: 'Reportes',
+    hint: 'El año, patrimonio, tendencias y tarjetas',
+    tools: [
       {
         icon: 'calendar',
         label: 'Resumen del año',
         hint: 'En qué se fue el año y cómo quedaste',
         onPress: () => router.push('/year-review'),
-      },
-      {
-        icon: 'trending',
-        label: 'Patrimonio',
-        hint: 'Evolución mes a mes',
-        onPress: () => router.push('/net-worth-history'),
       },
       {
         icon: 'bars',
@@ -186,10 +212,10 @@ export const TOOL_GROUPS: ToolGroup[] = [
         onPress: () => router.push('/trends'),
       },
       {
-        icon: 'swap',
-        label: 'Monedas',
-        hint: 'Moneda base y tasas de cambio',
-        onPress: () => router.push('/currencies'),
+        icon: 'trending',
+        label: 'Patrimonio',
+        hint: 'Evolución mes a mes',
+        onPress: () => router.push('/net-worth-history'),
       },
       {
         icon: 'card',
@@ -197,18 +223,6 @@ export const TOOL_GROUPS: ToolGroup[] = [
         hint: 'Cuánto debés en tus tarjetas',
         onPress: () => router.push('/statements'),
         feature: 'statements',
-      },
-      {
-        icon: 'camera',
-        label: 'Leer estado de cuenta',
-        hint: 'Subí el PDF del banco: crea la cartera y sus movimientos',
-        onPress: () => router.push('/statement-scan'),
-      },
-      {
-        icon: 'calculator',
-        label: 'Calculadoras',
-        hint: 'Préstamo, ahorro, interés compuesto y más (money-calc)',
-        onPress: () => Linking.openURL(MONEY_CALC_URL),
       },
       {
         icon: 'bolt',
@@ -229,6 +243,12 @@ export const TOOL_GROUPS: ToolGroup[] = [
         label: 'Importaciones',
         hint: 'Correos bancarios por revisar',
         onPress: () => router.push('/imports'),
+      },
+      {
+        icon: 'camera',
+        label: 'Leer estado de cuenta',
+        hint: 'Subí el PDF del banco: crea la cartera y sus movimientos',
+        onPress: () => router.push('/statement-scan'),
       },
       {
         icon: 'upload',
@@ -269,6 +289,12 @@ export const TOOL_GROUPS: ToolGroup[] = [
     label: 'Más',
     hint: 'Ayuda, atajos y acerca de',
     tools: [
+      {
+        icon: 'bars',
+        label: 'Ordenar Inicio',
+        hint: 'Qué se ve en Inicio y en qué orden',
+        onPress: () => router.push('/home-layout'),
+      },
       {
         icon: 'info',
         label: 'Ayuda',
