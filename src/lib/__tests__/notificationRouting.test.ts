@@ -15,6 +15,8 @@ describe('routeForNotification', () => {
     [{ type: 'statement_cutoff', wallet: 'w1' }, '/statement/w1'],
     [{ type: 'statement_cutoff' }, '/statements'],
     [{ type: 'weekly_summary' }, '/dashboard'],
+    [{ type: 'imports_stopped', wallet: 'w1', channel: 'shortcut' }, '/shortcuts'],
+    [{ type: 'imports_stopped', wallet: 'w1', channel: 'email' }, '/imports'],
     [{ type: 'subscription_expired' }, '/pro'],
     [{ type: 'insight' }, '/dashboard'],
     [{ type: 'monthly_summary', month: '2026-03' }, '/dashboard?month=2026-03'],

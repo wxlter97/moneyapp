@@ -143,7 +143,8 @@ export default function NotificationsScreen() {
       | 'warn_insights'
       | 'warn_monthly_summary'
       | 'warn_statement_cutoff'
-      | 'warn_weekly_summary',
+      | 'warn_weekly_summary'
+      | 'warn_imports_stopped',
     value: boolean,
   ) {
     setSaveError(null);
@@ -263,6 +264,13 @@ export default function NotificationsScreen() {
                 hint="Los lunes: cuánto gastaste la semana pasada, en qué y cómo vas con el presupuesto."
                 value={prefs.warn_weekly_summary}
                 onChange={(v) => onToggle('warn_weekly_summary', v)}
+              />
+              <View className="h-px bg-border/30" />
+              <ToggleRow
+                title="Pagos que dejaron de entrar"
+                hint="Si una cartera se registraba sola, por el atajo o por correo, y hace días que no entra nada."
+                value={prefs.warn_imports_stopped ?? true}
+                onChange={(v) => onToggle('warn_imports_stopped', v)}
               />
             </Card>
 

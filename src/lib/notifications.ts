@@ -109,6 +109,8 @@ export function addNotificationTapListener(
   callback: (data: Record<string, unknown>) => void,
 ): () => void {
   function onTap(response: Notifications.NotificationResponse) {
+    // Un botón del aviso lo atiende el código nativo, sin abrir nada.
+    if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     // Que no se vuelva a abrir al montar de nuevo (p. ej. tras cerrar sesión y entrar).
     if (Platform.OS !== 'web') Notifications.clearLastNotificationResponse();
     callback(response.notification.request.content.data ?? {});

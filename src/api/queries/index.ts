@@ -12,11 +12,16 @@ import {
   type UseQueryOptions,
 } from '@tanstack/react-query';
 import { fromByteArray as encodeBase64 } from 'base64-js';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import * as res from '@/api/resources';
 import type {
   BudgetPeriod,
+  BudgetReport,
+  DashboardSummary,
+  NetWorthBreakdown,
+  Wallet,
+  WalletPeriodSummary,
   CategoryBudgetInput,
   CategoryInput,
   ConfirmEmailImportInput,
@@ -43,6 +48,20 @@ import { track } from '@/lib/analytics';
 import { todayISO } from '@/lib/date';
 import type { FeatureKey } from '@/lib/planFeatures';
 import { periodStart } from '@/lib/periods';
+import {
+  budgetWithUnsent,
+  buildUnsent,
+  listWithUnsent,
+  netWorthWithUnsent,
+  pagesWithUnsent,
+  periodWithUnsent,
+  summaryWithUnsent,
+  totalsWithUnsent,
+  walletWithUnsent,
+  type Unsent,
+} from '@/lib/unsent';
+import { useAuthStore } from '@/store/auth';
+import { useOutboxStore } from '@/store/outbox';
 import { useWorkspaceStore } from '@/store/workspace';
 import { qk } from './keys';
 
@@ -89,6 +108,47 @@ function useCurrentBudgetPeriodStart(): ISODate {
 
 function useActiveWs() {
   return useWorkspaceStore((s) => s.activeId);
+}
+
+/**
+ * Lo anotado sin conexión en este presupuesto, para sumarlo a lo que trae el servidor
+ * (ver `lib/unsent.ts`). `null` si no hay nada, que es lo normal: ahí no pide nada.
+ */
+function useUnsent(): Unsent | null {
+  const ws = useActiveWs();
+  const userId = useAuthStore((s) => s.user?.id);
+  const all = useOutboxStore((s) => s.items);
+  const baseCurrency = useWorkspaceStore(
+    (s) => s.workspaces.find((w) => w.id === s.activeId)?.base_currency ?? 'USD',
+  );
+  const items = useMemo(
+    () => all.filter((i) => i.userId === userId && i.workspaceId === ws && !i.error),
+    [all, userId, ws],
+  );
+  const enabled = !!ws && items.length > 0;
+  // Las mismas consultas que sus hooks, sin pasar por acá otra vez.
+  const wallets = useQuery({
+    queryKey: qk.ws(ws).wallets(undefined),
+    queryFn: () => res.wallets.list(),
+    enabled,
+  }).data;
+  const categories = useQuery({
+    queryKey: qk.ws(ws).categories(),
+    queryFn: () => res.categories.list(),
+    enabled,
+  }).data;
+  const rates = useQuery({
+    queryKey: qk.ws(ws).exchangeRates(),
+    queryFn: () => res.exchangeRates.list(),
+    enabled,
+  }).data;
+  return useMemo(
+    () =>
+      enabled && wallets && categories
+        ? buildUnsent(items, wallets, categories, rates ?? [], baseCurrency)
+        : null,
+    [enabled, items, wallets, categories, rates, baseCurrency],
+  );
 }
 
 type Opts<T> = Omit<UseQueryOptions<T, Error, T, readonly unknown[]>, 'queryKey' | 'queryFn'>;
@@ -699,19 +759,23 @@ export function useDeleteLoyaltyMovement() {
 
 export function useWallets(params?: res.WalletListParams) {
   const ws = useActiveWs();
+  const unsent = useUnsent();
   return useQuery({
     queryKey: qk.ws(ws).wallets(params),
     queryFn: () => res.wallets.list(params),
     enabled: !!ws,
+    select: useCallback((data: Wallet[]) => (unsent ? data.map((w) => walletWithUnsent(w, unsent)) : data), [unsent]),
   });
 }
 
 export function useWallet(id: string | undefined) {
   const ws = useActiveWs();
+  const unsent = useUnsent();
   return useQuery({
     queryKey: qk.ws(ws).wallet(id ?? ''),
     queryFn: () => res.wallets.get(id!),
     enabled: !!ws && !!id,
+    select: useCallback((data: Wallet) => walletWithUnsent(data, unsent), [unsent]),
   });
 }
 
@@ -782,14 +846,26 @@ export function useStatementCycles(id: string | undefined, count = 6) {
   });
 }
 
+/** `balance` es lo que dice el banco; vacío = todavía no lo escribió. */
+export function useReconcile(id: string | undefined, balance: string) {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).walletReconcile(id ?? '', balance),
+    queryFn: () => res.wallets.reconcile(id!, balance),
+    enabled: !!ws && !!id && balance !== '',
+  });
+}
+
 /** Extracto de una cartera entre dos fechas (+ el período anterior). */
 export function useWalletPeriodSummary(id: string | undefined, from: string, to: string) {
   const ws = useActiveWs();
+  const unsent = useUnsent();
   return useQuery({
     queryKey: qk.ws(ws).walletPeriodSummary(id ?? '', from, to),
     queryFn: () => res.wallets.periodSummary(id!, from, to),
     enabled: !!ws && !!id,
     placeholderData: keepPreviousData,
+    select: useCallback((data: WalletPeriodSummary) => periodWithUnsent(data, unsent, id ?? ''), [unsent, id]),
   });
 }
 
@@ -1020,10 +1096,12 @@ export function useTransactions(
   { enabled = true }: ListOptions = {},
 ) {
   const ws = useActiveWs();
+  const unsent = useUnsent();
   return useQuery({
     queryKey: qk.ws(ws).transactions(params),
     queryFn: () => res.transactions.list(params),
     enabled: !!ws && enabled,
+    select: (data) => listWithUnsent(data, unsent, params),
   });
 }
 
@@ -1042,6 +1120,7 @@ export function useInfiniteTransactions(
   { enabled = true }: ListOptions = {},
 ) {
   const ws = useActiveWs();
+  const unsent = useUnsent();
   return useInfiniteQuery({
     queryKey: qk.ws(ws).transactionsPaged(params),
     queryFn: ({ pageParam }) =>
@@ -1050,6 +1129,7 @@ export function useInfiniteTransactions(
     getNextPageParam: (last, pages) =>
       last.next ? pages.length * TRANSACTIONS_PAGE_SIZE : undefined,
     enabled: !!ws && enabled,
+    select: (data) => (unsent ? { ...data, pages: pagesWithUnsent(data.pages, unsent, params) } : data),
   });
 }
 
@@ -1059,10 +1139,12 @@ export function useTransactionTotals(
   { enabled = true }: ListOptions = {},
 ) {
   const ws = useActiveWs();
+  const unsent = useUnsent();
   return useQuery({
     queryKey: qk.ws(ws).transactionTotals(params),
     queryFn: () => res.transactions.totals(params),
     enabled: !!ws && enabled,
+    select: (data) => totalsWithUnsent(data, unsent, params),
   });
 }
 
@@ -1492,31 +1574,37 @@ export function useClearFailedEmailImports() {
  */
 export function useNetWorth(options?: { enabled?: boolean }) {
   const ws = useActiveWs();
+  const unsent = useUnsent();
   return useQuery({
     queryKey: qk.ws(ws).reportNetWorth(),
     queryFn: res.reports.netWorth,
     enabled: !!ws && (options?.enabled ?? true),
+    select: useCallback((data: NetWorthBreakdown) => netWorthWithUnsent(data, unsent), [unsent]),
   });
 }
 
 export function useDashboardSummary() {
   const ws = useActiveWs();
+  const unsent = useUnsent();
   return useQuery({
     queryKey: qk.ws(ws).reportSummary(),
     queryFn: res.reports.summary,
     enabled: !!ws,
+    select: useCallback((data: DashboardSummary) => summaryWithUnsent(data, unsent), [unsent]),
   });
 }
 
 /** `periodStart` (default: el período actual del workspace activo). */
 export function useBudgetReport(periodStart?: ISODate) {
   const ws = useActiveWs();
+  const unsent = useUnsent();
   const currentPeriodStart = useCurrentBudgetPeriodStart();
   const start = periodStart ?? currentPeriodStart;
   return useQuery({
     queryKey: qk.ws(ws).reportBudget(start),
     queryFn: () => res.reports.budget({ period_start: start }),
     enabled: !!ws,
+    select: useCallback((data: BudgetReport) => budgetWithUnsent(data, unsent), [unsent]),
   });
 }
 

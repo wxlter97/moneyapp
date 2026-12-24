@@ -46,8 +46,8 @@ export default function PendingScreen() {
         ) : (
           <>
             <Text className="text-text-muted text-sm leading-5">
-              Se envían solos cuando vuelve la conexión. Hasta entonces no cuentan en tus saldos ni en
-              tu presupuesto.
+              Se envían solos cuando vuelve la conexión. En este dispositivo ya cuentan en tus saldos y
+              en tu presupuesto, salvo los que tienen un error.
             </Text>
             {items.map((item) => (
               <PendingCard key={item.id} item={item} />

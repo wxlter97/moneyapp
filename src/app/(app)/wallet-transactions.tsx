@@ -63,6 +63,8 @@ export default function WalletTransactionsScreen() {
   const paged = usePagedScroll(query);
   const { map: categories } = useCategoryMap();
   const { map: wallets } = useWalletMap();
+  // Una cartera que agrupa a otras no tiene saldo propio que comparar.
+  const isGroup = [...wallets.values()].some((w) => w.parent === walletId);
   const { pendingDeleteIds, onSwipeDelete } = useSwipeDeleteTransactions();
 
   const allItems = useMemo(() => flattenPages(query.data), [query.data]);
@@ -143,6 +145,20 @@ export default function WalletTransactionsScreen() {
         scrollEventThrottle={paged.scrollEventThrottle}
       >
         {walletQ.data ? <WalletRewardsCard wallet={walletQ.data} /> : null}
+        {walletQ.data && !isGroup ? (
+          <Pressable
+            onPress={() => {
+              haptics.tap();
+              router.push(`/wallet-reconcile?wallet=${walletId}`);
+            }}
+            accessibilityRole="button"
+            hitSlop={8}
+            className="flex-row items-center justify-center gap-1.5 active:opacity-60"
+          >
+            <Icon name="check" size={12} color={colors.primary} />
+            <Text className="text-primary text-xs">Cuadrar con el saldo del banco</Text>
+          </Pressable>
+        ) : null}
         <Segmented
           value={scope}
           onChange={setScope}

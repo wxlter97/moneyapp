@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
   Extrapolation,
@@ -63,11 +64,14 @@ export function TransactionRow({
   category,
   wallet,
   toWallet,
-  onPress,
-  onSwipeDelete,
+  onPress: onPressRow,
+  onSwipeDelete: onSwipeRow,
   perspectiveWalletId,
   balanceAfter,
 }: TransactionRowProps) {
+  // El servidor todavía no lo tiene: no hay detalle que abrir ni qué borrar allá.
+  const onPress = txn.unsent ? () => router.push('/pending') : onPressRow;
+  const onSwipeDelete = txn.unsent ? undefined : onSwipeRow;
   const colors = useColors();
   // La moneda del workspace no se repite en cada fila: "(USD 31.12)" a 20pt
   // le comía medio ancho al título y a la cartera. Sólo se muestra el código
@@ -139,7 +143,7 @@ export function TransactionRow({
       : (txn.shares?.length ?? 0) > 0
         ? 'dividida entre personas'
         : null,
-    txn.is_refunded ? 'reembolsado' : txn.is_refundable ? 'reembolsable' : outOfBudget ? 'fuera de presupuesto' : txn.category_guessed ? 'categoría automática' : badge,
+    txn.unsent ? 'sin enviar' : txn.is_refunded ? 'reembolsado' : txn.is_refundable ? 'reembolsable' : outOfBudget ? 'fuera de presupuesto' : txn.category_guessed ? 'categoría automática' : badge,
   ]
     .filter(Boolean)
     .join(', ');
@@ -209,7 +213,11 @@ export function TransactionRow({
               Saldo: {hideCurrency ? formatNumber(balanceAfter) : formatMoney(balanceAfter, txn.currency)}
             </Text>
           ) : null}
-          {txn.is_refundable && !txn.is_refunded ? (
+          {txn.unsent ? (
+            <View className="rounded-full bg-surface-2 px-2 py-0.5">
+              <Text className="text-warning text-[10px] uppercase tracking-wide">sin enviar</Text>
+            </View>
+          ) : txn.is_refundable && !txn.is_refunded ? (
             <View className="rounded-full bg-surface-2 px-2 py-0.5">
               <Text className="text-warning text-[10px] uppercase tracking-wide">reembolsable</Text>
             </View>

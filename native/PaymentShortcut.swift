@@ -1,8 +1,10 @@
 import AppIntents
 import Foundation
 import Security
+import UIKit
 import UserNotifications
 internal import ExpoModulesCore
+internal import ExpoNotifications
 
 /// Lo que la app le deja a la acción de Atajos (ver `src/lib/paymentShortcut.ts`).
 struct ShortcutSetup: Codable {
@@ -10,6 +12,15 @@ struct ShortcutSetup: Codable {
     let id: String
     let name: String
     let token: String
+
+    func request(_ url: URL, body: [String: String]) -> URLRequest {
+      var request = URLRequest(url: url, timeoutInterval: 20)
+      request.httpMethod = "POST"
+      request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.httpBody = try? JSONEncoder().encode(body)
+      return request
+    }
   }
 
   let url: String
@@ -90,12 +101,42 @@ struct Payment: Codable {
 }
 
 enum Delivery {
-  case registered(title: String, body: String, data: [String: String])
+  case registered(Message)
   /// Sin señal, o el servidor no pudo: se reintenta.
   case failed
   /// La cartera ya no está activada: espera a que se active de nuevo.
   case notActivated
   case rejected(String)
+}
+
+/// Lo que contesta el servidor, a un pago o a la categoría elegida en su aviso.
+struct Reply: Decodable {
+  let detail: String?
+  let category: String?
+  let category_guessed: Bool?
+  let transaction_id: String?
+  let import_id: String?
+  /// Otras categorías posibles. Un servidor viejo no las manda.
+  let options: [CategoryOption]?
+
+  func message(status: Int, about payment: PaymentInfo) -> Message {
+    let place = "\(payment.merchant) · \(payment.walletName)"
+    if status == 202 {
+      return Message(
+        title: "Por revisar: \(payment.amount)",
+        body: options?.isEmpty == false
+          ? "\(place). Mantené presionado para elegir la categoría."
+          : "\(place). \(detail ?? "Quedó en Importaciones.")",
+        data: ["type": "email_import_pending", "log_id": import_id ?? ""],
+        options: options ?? [], itemId: import_id, payment: payment)
+    }
+    let category = category ?? ""
+    return Message(
+      title: category.isEmpty ? "\(payment.amount) registrado" : "\(payment.amount) en \(category)",
+      body: category_guessed == true ? "\(place). Revisá si la categoría es esa." : place,
+      data: ["type": "payment_registered", "transaction_id": transaction_id ?? ""],
+      options: options ?? [], itemId: transaction_id, payment: payment)
+  }
 }
 
 /// Todo pago se guarda antes de enviarlo y se borra cuando el servidor contesta.
@@ -136,13 +177,14 @@ actor PaymentQueue {
     var sent = 0
     for payment in all() {
       switch await deliver(payment) {
-      case .registered(let title, let body, let data):
+      case .registered(let message):
         sent += 1
-        await Notice.post(title: title, body: body, data: data)
+        await Notice.post(message)
       case .rejected(let reason):
         await Notice.post(
-          title: "No se registró un pago de \(payment.amount)",
-          body: "\(payment.merchant), \(payment.date). \(reason) Registralo a mano.")
+          Message(
+            title: "No se registró un pago de \(payment.amount)",
+            body: "\(payment.merchant), \(payment.date). \(reason) Registralo a mano."))
       case .failed:
         return sent
       case .notActivated, nil:
@@ -152,49 +194,34 @@ actor PaymentQueue {
     return sent
   }
 
-  private struct Reply: Decodable {
-    let detail: String?
-    let category: String?
-    let category_guessed: Bool?
-    let transaction_id: String?
-    let import_id: String?
-  }
-
   private static func send(_ payment: Payment) async -> Delivery {
     guard let setup = ShortcutSetup.load(), let url = URL(string: setup.url),
       let wallet = setup.wallets.first(where: { $0.id == payment.walletId })
     else { return .notActivated }
 
-    var request = URLRequest(url: url, timeoutInterval: 20)
-    request.httpMethod = "POST"
-    request.setValue("Bearer \(wallet.token)", forHTTPHeaderField: "Authorization")
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.httpBody = try? JSONEncoder().encode([
-      "amount": payment.amount,
-      "merchant": payment.merchant,
-      "date": payment.date,
-      "client_id": payment.id,
-    ])
+    let request = wallet.request(
+      url,
+      body: [
+        "amount": payment.amount,
+        "merchant": payment.merchant,
+        "date": payment.date,
+        "client_id": payment.id,
+      ])
     guard let (data, response) = try? await URLSession.shared.data(for: request) else {
       return .failed
     }
 
     let reply = try? JSONDecoder().decode(Reply.self, from: data)
-    let place = "\(payment.merchant) · \(wallet.name)"
-    switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
-    case 202:
+    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    switch status {
+    case 200, 201, 202:
       guard let reply else { return .failed }  // no es nuestro servidor (un Wi-Fi con portal)
       return .registered(
-        title: "Por revisar: \(payment.amount)",
-        body: "\(place). \(reply.detail ?? "Quedó en Importaciones.")",
-        data: ["type": "email_import_pending", "log_id": reply.import_id ?? ""])
-    case 200, 201:
-      guard let reply else { return .failed }
-      let category = reply.category ?? ""
-      return .registered(
-        title: category.isEmpty ? "\(payment.amount) registrado" : "\(payment.amount) en \(category)",
-        body: reply.category_guessed == true ? "\(place). Revisá si la categoría es esa." : place,
-        data: ["type": "payment_registered", "transaction_id": reply.transaction_id ?? ""])
+        reply.message(
+          status: status,
+          about: PaymentInfo(
+            walletId: wallet.id, walletName: wallet.name, amount: payment.amount,
+            merchant: payment.merchant)))
     case 401:
       return .notActivated
     case 408, 429:
@@ -210,22 +237,136 @@ actor PaymentQueue {
   }
 }
 
+// MARK: - Avisos
+
+struct CategoryOption: Codable {
+  let id: String
+  let name: String
+}
+
+struct PaymentInfo: Codable {
+  let walletId: String
+  let walletName: String
+  let amount: String
+  let merchant: String
+}
+
+struct Message {
+  let title: String
+  let body: String
+  var data: [String: String] = [:]
+  /// Van como botones del aviso. Necesitan saber qué gasto (`itemId`) y de qué pago.
+  var options: [CategoryOption] = []
+  var itemId: String?
+  var payment: PaymentInfo?
+}
+
 enum Notice {
+  private static let buttonsPrefix = "pago:"
+  private static let actionPrefix = "categoria:"
+
   static func allowed() async -> Bool {
     let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     return status == .authorized || status == .provisional
   }
 
-  /// Aviso local: no necesita el servicio de push de Apple.
-  static func post(title: String, body: String, data: [String: String] = [:]) async {
+  /// Aviso local: no necesita el servicio de push de Apple. `quiet` es para el que
+  /// contesta a un botón: la persona ya está mirando.
+  static func post(_ message: Message, quiet: Bool = false) async {
     guard await allowed() else { return }
     let content = UNMutableNotificationContent()
-    content.title = title
-    content.body = body
-    content.sound = .default
-    content.userInfo = data
+    content.title = message.title
+    content.body = message.body
+    content.sound = quiet ? nil : .default
+    content.userInfo = message.data
+    if let itemId = message.itemId, let payment = message.payment, !message.options.isEmpty,
+      let saved = try? JSONEncoder().encode(payment)
+    {
+      content.userInfo["item_id"] = itemId
+      content.userInfo["payment"] = String(data: saved, encoding: .utf8)
+      content.categoryIdentifier = await registerButtons(message.options)
+    }
     try? await UNUserNotificationCenter.current().add(
       UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+  }
+
+  /// iOS pide declarar los botones antes de mostrarlos. Los mismos se declaran una vez, y
+  /// se sacan los que ya no usa ningún aviso a la vista.
+  private static func registerButtons(_ options: [CategoryOption]) async -> String {
+    let center = UNUserNotificationCenter.current()
+    let id = buttonsPrefix + options.map { "\($0.id)=\($0.name)" }.joined(separator: ",")
+    let current = await center.notificationCategories()
+    if current.contains(where: { $0.identifier == id }) { return id }
+
+    let inUse = Set(await center.deliveredNotifications().map(\.request.content.categoryIdentifier))
+    let kept = current.filter {
+      !$0.identifier.hasPrefix(buttonsPrefix) || inUse.contains($0.identifier)
+    }
+    let actions = options.prefix(4).map {
+      UNNotificationAction(identifier: actionPrefix + $0.id, title: $0.name)
+    }
+    center.setNotificationCategories(
+      kept.union([UNNotificationCategory(identifier: id, actions: actions, intentIdentifiers: [])]))
+    // Se guardan aparte: sin releerlas, el aviso puede salir antes, sin botones.
+    _ = await center.notificationCategories()
+    return id
+  }
+
+  static func chosenCategory(_ response: UNNotificationResponse) -> String? {
+    guard response.actionIdentifier.hasPrefix(actionPrefix) else { return nil }
+    return String(response.actionIdentifier.dropFirst(actionPrefix.count))
+  }
+
+  /// Guarda la categoría elegida y avisa cómo quedó.
+  static func choose(_ category: String, in content: UNNotificationContent) async {
+    guard let itemId = content.userInfo["item_id"] as? String,
+      let saved = content.userInfo["payment"] as? String,
+      let payment = try? JSONDecoder().decode(PaymentInfo.self, from: Data(saved.utf8))
+    else { return }
+
+    if let setup = ShortcutSetup.load(),
+      let wallet = setup.wallets.first(where: { $0.id == payment.walletId }),
+      let url = URL(string: "\(setup.url)\(itemId)/category/"),
+      let (data, response) = try? await URLSession.shared.data(
+        for: wallet.request(url, body: ["category": category])),
+      let status = (response as? HTTPURLResponse)?.statusCode, status == 200 || status == 202,
+      let reply = try? JSONDecoder().decode(Reply.self, from: data)
+    {
+      await post(reply.message(status: status, about: payment), quiet: true)
+      return
+    }
+    await post(
+      Message(
+        title: "No se guardó la categoría",
+        body: "\(payment.amount) en \(payment.merchant). Tocá para elegirla en la app.",
+        data: content.userInfo.reduce(into: [:]) { data, item in
+          if let key = item.key as? String, let value = item.value as? String { data[key] = value }
+        }))
+  }
+}
+
+/// Recibe los botones del aviso. La app los atiende sin abrirse, así que esto no puede
+/// esperar a que arranque el JavaScript: lo inicia `AppDelegate` (ver `app.config.js`).
+final class NoticeButtons: NotificationDelegate {
+  private static let shared = NoticeButtons()
+
+  static func start() { NotificationCenterManager.shared.addDelegate(shared) }
+
+  func didReceive(
+    _ response: UNNotificationResponse, completionHandler: @escaping () -> Void
+  ) -> Bool {
+    guard let category = Notice.chosenCategory(response) else { return false }
+    let content = response.notification.request.content
+    // expo-notifications da el aviso por atendido enseguida: sin esto, iOS duerme la app
+    // antes de que conteste el servidor.
+    let app = UIApplication.shared
+    var task = UIBackgroundTaskIdentifier.invalid
+    task = app.beginBackgroundTask { app.endBackgroundTask(task) }
+    Task { @MainActor in
+      await Notice.choose(category, in: content)
+      app.endBackgroundTask(task)
+    }
+    return true
   }
 }
 
@@ -353,8 +494,8 @@ struct RegisterPaymentIntent: AppIntent {
     // Sin devolver texto: Atajos pediría un permiso más para mostrarlo. Lo que
     // falla sí va como error, que el iPhone siempre muestra.
     switch await PaymentQueue.shared.deliver(payment) {
-    case .registered(let title, let body, let data):
-      await Notice.post(title: title, body: body, data: data)
+    case .registered(let message):
+      await Notice.post(message)
       _ = await PaymentQueue.shared.flush()
     case .rejected(let reason):
       throw PaymentError.server("No se registró el pago de \(amount). \(reason)")
@@ -364,8 +505,9 @@ struct RegisterPaymentIntent: AppIntent {
       }
       guard await Notice.allowed() else { throw PaymentError.saved }
       await Notice.post(
-        title: "Sin conexión: \(amount) guardado",
-        body: "\(payment.merchant). Se registra cuando abras la app o con tu próximo pago.")
+        Message(
+          title: "Sin conexión: \(amount) guardado",
+          body: "\(payment.merchant). Se registra cuando abras la app o con tu próximo pago."))
     case .notActivated:
       throw stored ? PaymentError.savedNotActivated : PaymentError.notActivated
     case nil:

@@ -11,6 +11,7 @@ import { api } from './client';
 import type {
   StatementCycles,
   TransactionBreakdown,
+  Reconciliation,
   WalletPeriodSummary,
   AIStatus,
   AppNotification,
@@ -452,6 +453,11 @@ export const wallets = {
   statementCycles: (id: string, count = 6) =>
     api
       .get<StatementCycles>(`/wallets/${id}/statement-cycles/`, { params: { count } })
+      .then((r) => r.data),
+  /** Compara lo registrado con `balance`, el saldo del banco (negativo si se debe). */
+  reconcile: (id: string, balance: string) =>
+    api
+      .get<Reconciliation>(`/wallets/${id}/reconcile/`, { params: { balance } })
       .then((r) => r.data),
   /** Saldo inicial → entradas → salidas → saldo final entre dos fechas (inclusive). */
   periodSummary: (id: string, dateAfter: string, dateBefore: string) =>

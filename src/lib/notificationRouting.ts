@@ -133,6 +133,20 @@ export function actionsForNotification(
           : { kind: 'route', label: 'Ver estados de cuenta', href: '/statements' },
       );
       break;
+    case 'imports_stopped':
+      actions.push(
+        data.channel === 'email'
+          ? { kind: 'route', label: 'Ver importaciones', href: '/imports' }
+          : { kind: 'route', label: 'Revisar el atajo', href: '/shortcuts' },
+      );
+      if (wallet) {
+        actions.push({
+          kind: 'route',
+          label: 'Cuadrar la cartera',
+          href: withQuery('/wallet-reconcile', { wallet }),
+        });
+      }
+      break;
     case 'weekly_summary':
       actions.push({ kind: 'route', label: 'Ver resumen', href: '/dashboard' });
       break;

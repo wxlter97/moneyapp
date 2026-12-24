@@ -338,6 +338,10 @@ export default function AppLayout() {
           options={{ presentation: 'modal', headerShown: false }}
         />
         <Stack.Screen
+          name="wallet-reconcile"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
           name="can-afford"
           options={{ presentation: 'modal', headerShown: false }}
         />

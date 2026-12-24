@@ -220,11 +220,14 @@ export interface NotificationPreferences {
   warn_statement_cutoff: boolean;
   /** Resumen de la semana anterior, los lunes. */
   warn_weekly_summary: boolean;
+  /** Dejaron de entrar los pagos de una cartera que se registraba sola. */
+  warn_imports_stopped: boolean;
 }
 
 export type NotificationKind =
   | 'statement_cutoff'
   | 'weekly_summary'
+  | 'imports_stopped'
   | 'invitation'
   | 'email_import_pending'
   | 'recurring_due'
@@ -464,6 +467,8 @@ export type TransactionSource =
 
 export interface Transaction {
   id: UUID;
+  /** Sólo en el cliente: anotado sin conexión, todavía no llegó al servidor. */
+  unsent?: boolean;
   type: TransactionType;
   wallet: UUID;
   /** Solo transferencias: cartera destino. */
@@ -1392,6 +1397,33 @@ export interface StatementCycles {
   cycles: StatementCycle[];
   unbilled: UnbilledActivity;
   guidance: PaymentGuidance;
+}
+
+export type ReconcileReason = 'pending_import' | 'extra' | 'reversed' | 'other_wallet';
+
+/** Un movimiento que puede explicar por qué el saldo no cuadra. */
+export interface ReconcileCandidate {
+  reason: ReconcileReason;
+  /** Del movimiento, o de la importación en `pending_import`. */
+  id: UUID;
+  description: string;
+  date: ISODate | null;
+  amount: Money;
+  type: TransactionType;
+  wallet_name: string;
+  /** Explica la diferencia entera. */
+  exact: boolean;
+}
+
+/** `wallets/{id}/reconcile/`: lo registrado contra el saldo del banco. */
+export interface Reconciliation {
+  /** Saldo registrado hasta hoy (lo fechado después no cuenta). */
+  recorded: Money;
+  /** Lo que hay que sumarle a lo registrado para llegar al del banco. */
+  difference: Money;
+  /** Compras a plazo que todavía no vencen y ya están en lo registrado. */
+  installments_not_due: Money;
+  candidates: ReconcileCandidate[];
 }
 
 /** Extracto de una cartera entre dos fechas -- `wallets/{id}/period-summary/`. */

@@ -45,6 +45,8 @@ export const qk = {
     walletStatements: () => ['ws', ws, 'wallets', 'statements'] as const,
     walletStatementCycles: (id: string, count: number) =>
       ['ws', ws, 'wallet', id, 'statement-cycles', count] as const,
+    walletReconcile: (id: string, balance: string) =>
+      ['ws', ws, 'wallet', id, 'reconcile', balance] as const,
     walletPeriodSummary: (id: string, from: string, to: string) =>
       ['ws', ws, 'wallet', id, 'period-summary', from, to] as const,
     categories: () => ['ws', ws, 'categories'] as const,

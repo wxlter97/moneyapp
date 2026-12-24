@@ -15,6 +15,10 @@ La versión visible en la app está en Ajustes → Acerca de.
 - iPhone: los pagos con Apple Pay hechos sin señal se guardan y se envían al abrir la app o con el siguiente pago. Nunca se registran dos veces.
 - iPhone: después de cada pago, un aviso dice en qué categoría quedó. Al tocarlo se abre el gasto.
 - Los gastos con la categoría adivinada llevan la marca «automático» y se pueden filtrar. Al guardarlos, se quita.
+- iPhone: manteniendo presionado el aviso de un pago se cambia la categoría entre las más usadas, sin abrir la app. Si el pago quedó por revisar porque no se adivinó, al elegirla se registra.
+- Cuadrar saldo: desde una cartera se escribe lo que dice el banco y la app muestra la diferencia, los movimientos que la pueden explicar (repetidos, al revés, en otra cartera, por revisar) y cómo registrar lo que falte.
+- Lo anotado sin conexión cuenta desde ese momento en los saldos, el presupuesto, los totales y las listas, con la marca «sin enviar».
+- Aviso cuando dejan de entrar los pagos de una cartera que se registraba sola. Se apaga en Notificaciones.
 
 ### Cambiado
 - Un pago que parece repetido queda en Importaciones para decidir; antes se rechazaba. Ahí se puede guardar con «Es otra compra, guardar».

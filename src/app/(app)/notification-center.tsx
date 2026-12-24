@@ -34,6 +34,7 @@ const KIND_ICON: Record<NotificationKind, IconName> = {
   statement_overdue: 'alert',
   statement_cutoff: 'calendar',
   weekly_summary: 'calendar',
+  imports_stopped: 'alert',
   insight: 'trending',
   monthly_summary: 'trending',
   subscription_renewal_due: 'gift',
