@@ -7,6 +7,7 @@ import {
   useCategories,
   useCategoryBudgets,
   useDeleteCategoryBudget,
+  useRecalculateProvisions,
   useResetProvisions,
   useSetBudgetPeriod,
   useSetWeekStartDay,
@@ -14,7 +15,7 @@ import {
   useSetForwardCategoryBudget,
 } from '@/api/queries';
 import { errorMessage } from '@/api/errors';
-import type { BudgetPeriod, Category, ISODate } from '@/api/types';
+import type { BudgetPeriod, Category, ISODate, ProvisionChange } from '@/api/types';
 import { FormScroll } from '@/components/ui/FormScroll';
 import { useKeyboardDone } from '@/components/ui/KeyboardDone';
 import { Button } from '@/components/ui/Button';
@@ -70,8 +71,12 @@ export default function BudgetEditScreen() {
 
   // Presupuesto vigente por categoría (grupo o subcategoría) para el mes elegido.
   const existingByCat = useMemo(() => {
-    const map = new Map<string, { id: string; amount: string }>();
-    for (const b of budgetsQ.data ?? []) map.set(b.category, { id: b.id, amount: b.amount });
+    // Lo apartado para un pago anual va aparte: así cambiar el monto no se lo lleva.
+    const map = new Map<string, { id: string; amount: number; reserved: number }>();
+    for (const b of budgetsQ.data ?? []) {
+      const reserved = toNumber(b.reserved);
+      map.set(b.category, { id: b.id, amount: toNumber(b.amount) - reserved, reserved });
+    }
     return map;
   }, [budgetsQ.data]);
 
@@ -126,7 +131,7 @@ export default function BudgetEditScreen() {
   function valueFor(catId: string): string {
     if (catId in draft) return draft[catId];
     const cur = existingByCat.get(catId);
-    return cur ? toNumber(cur.amount).toFixed(2) : '';
+    return cur && (cur.amount > 0 || cur.reserved === 0) ? cur.amount.toFixed(2) : '';
   }
 
   // Un grupo CON subcategorías no tiene presupuesto propio (ver
@@ -142,8 +147,7 @@ export default function BudgetEditScreen() {
       if (!(c.id in draft)) return false;
       const next = parseAmount(draft[c.id]);
       const cur = existingByCat.get(c.id);
-      const curNum = cur ? toNumber(cur.amount) : 0;
-      return next !== curNum;
+      return next !== (cur?.amount ?? 0);
     });
   }, [draft, allRows, existingByCat]);
 
@@ -157,16 +161,16 @@ export default function BudgetEditScreen() {
       if (!(c.id in draft)) continue;
       const next = parseAmount(draft[c.id]);
       const cur = existingByCat.get(c.id);
-      const curNum = cur ? toNumber(cur.amount) : 0;
-      if (next === curNum) continue;
+      const reserved = cur?.reserved ?? 0;
+      if (next === (cur?.amount ?? 0)) continue;
 
-      if (cur && next <= 0) {
+      if (cur && next <= 0 && reserved === 0) {
         ops.push(remove.mutateAsync(cur.id));
-      } else if (next > 0) {
+      } else if (next + reserved > 0) {
         ops.push(
           setForward.mutateAsync({
             category: c.id,
-            amount: next.toFixed(2),
+            amount: (next + reserved).toFixed(2),
             period_start: start,
           }),
         );
@@ -244,6 +248,7 @@ export default function BudgetEditScreen() {
                         category={g}
                         value={valueFor(g.id)}
                         spent={spentByCat.get(g.id) ?? 0}
+                        reserved={existingByCat.get(g.id)?.reserved}
                         onChange={(text) => setDraft((d) => ({ ...d, [g.id]: text }))}
                       />
                     ) : (
@@ -261,6 +266,7 @@ export default function BudgetEditScreen() {
                         indent
                         value={valueFor(s.id)}
                         spent={spentByCat.get(s.id) ?? 0}
+                        reserved={existingByCat.get(s.id)?.reserved}
                         onChange={(text) => setDraft((d) => ({ ...d, [s.id]: text }))}
                         onRemove={() => {
                           setAddedSubcats((set) => {
@@ -313,6 +319,7 @@ function BudgetRow({
   category,
   value,
   spent,
+  reserved = 0,
   onChange,
   indent = false,
   onRemove,
@@ -321,6 +328,8 @@ function BudgetRow({
   category: Category;
   value: string;
   spent: number;
+  /** Lo que además se aparta para un pago que no llega todos los períodos. */
+  reserved?: number;
   /** No aplica (y no se muestra el input editable) cuando `readOnly`. */
   onChange?: (text: string) => void;
   indent?: boolean;
@@ -352,6 +361,11 @@ function BudgetRow({
         {spent > 0 ? (
           <Text className="text-text-muted text-[11px]">
             {category.is_savings ? 'ahorrado' : 'gastado'} <Money value={spent} tone="muted" />
+          </Text>
+        ) : null}
+        {reserved > 0 ? (
+          <Text className="text-text-muted text-[11px]">
+            + <Money value={reserved} tone="muted" /> que apartás
           </Text>
         ) : null}
       </View>
@@ -505,6 +519,30 @@ function RolloverRow({ workspaceId, enabled }: { workspaceId: string; enabled: b
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState(false);
+  const recalculate = useRecalculateProvisions();
+  const [changes, setChanges] = useState<ProvisionChange[] | null>(null);
+
+  async function onPreview() {
+    setError(null);
+    try {
+      setChanges(await recalculate.mutateAsync({ id: workspaceId, apply: false }));
+    } catch (err) {
+      setError(errorMessage(err, 'No se pudo calcular.'));
+    }
+  }
+
+  async function onSaveRecalculated() {
+    setError(null);
+    try {
+      await recalculate.mutateAsync({ id: workspaceId, apply: true });
+      haptics.success();
+      setChanges(null);
+      toast('Lo acumulado quedó al día.');
+    } catch (err) {
+      haptics.error();
+      setError(errorMessage(err, 'No se pudo guardar.'));
+    }
+  }
 
   async function onToggle(next: boolean) {
     setError(null);
@@ -569,23 +607,104 @@ function RolloverRow({ workspaceId, enabled }: { workspaceId: string; enabled: b
             </View>
           </View>
         </View>
+      ) : changes ? (
+        <RecalculatePreview
+          changes={changes}
+          saving={recalculate.isPending}
+          onCancel={() => setChanges(null)}
+          onSave={onSaveRecalculated}
+        />
       ) : (
-        <Pressable
-          onPress={() => {
-            haptics.tap();
-            setDone(false);
-            setConfirming(true);
-          }}
-          accessibilityRole="button"
-          className="self-start py-1 active:opacity-60"
-        >
-          <Text className="text-expense text-xs" style={{ fontFamily: fonts.semibold }}>
-            Poner en cero lo acumulado
-          </Text>
-        </Pressable>
+        <View className="flex-row flex-wrap gap-x-5">
+          {enabled ? (
+            <Pressable
+              onPress={() => {
+                haptics.tap();
+                setDone(false);
+                void onPreview();
+              }}
+              disabled={recalculate.isPending}
+              accessibilityRole="button"
+              className="py-1 active:opacity-60"
+            >
+              <Text className="text-primary text-xs" style={{ fontFamily: fonts.semibold }}>
+                {recalculate.isPending ? 'Calculando…' : 'Volver a calcular lo acumulado'}
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={() => {
+              haptics.tap();
+              setDone(false);
+              setConfirming(true);
+            }}
+            accessibilityRole="button"
+            className="py-1 active:opacity-60"
+          >
+            <Text className="text-expense text-xs" style={{ fontFamily: fonts.semibold }}>
+              Poner en cero lo acumulado
+            </Text>
+          </Pressable>
+        </View>
       )}
       {done ? <Text className="text-income text-xs">Listo: lo acumulado quedó en cero.</Text> : null}
       {error ? <Text className="text-expense text-xs">{error}</Text> : null}
+    </View>
+  );
+}
+
+/** Qué cambiaría al volver a calcular lo acumulado, antes de guardarlo. */
+function RecalculatePreview({
+  changes,
+  saving,
+  onCancel,
+  onSave,
+}: {
+  changes: ProvisionChange[];
+  saving: boolean;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  if (changes.length === 0) {
+    return (
+      <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface-2 p-3">
+        <Text className="text-text flex-1 text-sm">Lo acumulado ya coincide con tu historial.</Text>
+        <Pressable onPress={onCancel} hitSlop={8} accessibilityRole="button" className="active:opacity-60">
+          <Text className="text-primary text-sm" style={{ fontFamily: fonts.semibold }}>
+            Listo
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View className="gap-2 rounded-2xl bg-surface-2 p-3">
+      <Text className="text-text text-sm">
+        Según todos tus presupuestos y gastos, lo acumulado debería ser:
+      </Text>
+      <ScrollView className="max-h-40" nestedScrollEnabled>
+        {changes.map((c) => (
+          <View key={c.category} className="flex-row flex-wrap items-baseline justify-between gap-x-3 py-1">
+            <Text className="text-text shrink text-sm">{c.category_name}</Text>
+            <Text className="text-text-muted text-xs">
+              <Money value={c.current} tone="muted" className="text-xs" />
+              {' → '}
+              <Money value={c.recalculated} className="text-xs" />
+            </Text>
+          </View>
+        ))}
+      </ScrollView>
+      <Text className="text-text-muted text-xs">
+        Si alguna vez lo pusiste en cero a propósito, eso no se tiene en cuenta.
+      </Text>
+      <View className="flex-row gap-2">
+        <View className="flex-1">
+          <Button label="Cancelar" variant="ghost" onPress={onCancel} />
+        </View>
+        <View className="flex-1">
+          <Button label="Usar estos" loading={saving} onPress={onSave} />
+        </View>
+      </View>
     </View>
   );
 }

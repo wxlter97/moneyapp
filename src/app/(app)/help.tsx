@@ -54,17 +54,27 @@ const SECTIONS: FaqSection[] = [
   {
     title: 'Cierre de período y del año',
     body:
-      'Al terminar el mes, Herramientas → Análisis → Cierre de período muestra cuánto entró, en qué te pasaste y qué sobró, y te sugiere un presupuesto para cada categoría según lo que gastaste en los últimos tres. Desmarcá lo que no quieras y aplicá el resto. Resumen del año hace lo mismo con los doce meses.',
+      'Al terminar el mes, Herramientas → Planificar → Cierre de período muestra cuánto entró, en qué te pasaste y qué sobró, y te sugiere un presupuesto para cada categoría según lo que gastaste en los últimos tres. Desmarcá lo que no quieras y aplicá el resto. Desde ahí también podés pasar a ahorro lo que sobró: se descuenta solo de lo acumulado. Resumen del año (en Reportes) hace lo mismo con los doce meses.',
+  },
+  {
+    title: 'Saldo día a día y repartir el sueldo',
+    body:
+      'Saldo día a día (Herramientas → Planificar) suma tus ingresos y pagos programados y tu gasto habitual, y te muestra cuál va a ser el día más justo antes de que te vuelva a entrar dinero. Repartir un ingreso te propone cuánto dejar para esos pagos, cuánto apartar para tus metas o deudas y cuánto te queda libre por día. Las dos necesitan que tengas tu sueldo y tus pagos en Recurrentes.',
+  },
+  {
+    title: 'Ordenar Inicio',
+    body:
+      'Al final de Inicio, "Ordenar Inicio" te deja arrastrar las secciones y apagar las que no uses. Se guarda en cada dispositivo.',
   },
   {
     title: 'Pagos fijos y gastos anuales',
     body:
-      'Pagos fijos (Herramientas → Análisis) suma tus recurrentes al mes y al año, y avisa cuando uno cobra más que antes. Lo que se paga una vez al año, como un seguro, se puede "Apartar": cada período se suma una parte al presupuesto de su categoría y se acumula ahí hasta que toque pagarlo.',
+      'Pagos fijos (Herramientas → Planificar) suma tus recurrentes al mes y al año, y avisa cuando uno cobra más que antes. Lo que se paga una vez al año, como un seguro, se puede "Apartar": cada período se suma una parte al presupuesto de su categoría y se acumula ahí hasta que toque pagarlo.',
   },
   {
     title: 'Deudas y fondo de emergencia',
     body:
-      'Plan de deudas calcula cuándo terminás de pagar y cuántos intereses te ahorrás si ponés algo más cada mes. Podés empezar por la tasa más alta (cuesta menos) o por la deuda más chica (terminás una antes). Fondo de emergencia te dice cuántos meses de gastos cubren tus ahorros.',
+      'Plan de deudas calcula cuándo terminás de pagar y cuántos intereses te ahorrás si ponés algo más cada mes. Podés empezar por la tasa más alta (cuesta menos) o por la deuda más chica (terminás una antes). Con "Seguir este plan" la app programa el pago extra y te dice cada mes si vas adelantado o atrasado. Fondo de emergencia te dice cuántos meses de gastos cubren tus ahorros.',
   },
   {
     title: 'Seguridad',

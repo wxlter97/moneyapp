@@ -70,7 +70,8 @@ export function AmountInput({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           // Tamaño sin `text-2xl`: su alto de línea baja el texto en iOS.
-          style={{ fontSize: 24 }}
+          // El borde de la caja ya marca el foco: sin el del navegador encima.
+          style={{ fontSize: 24, outlineStyle: 'none', outlineWidth: 0 } as object}
           className="flex-1 text-text font-semibold"
           accessibilityLabel={label}
         />

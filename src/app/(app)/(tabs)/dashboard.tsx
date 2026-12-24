@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { useUIStore } from '@/store/ui';
 import {
   useBudgetReport,
   useCardGuidanceMap,
+  useDailyBalance,
   useDashboardSummary,
   useMemberSpending,
   useMonthForecast,
@@ -28,11 +29,13 @@ import { useAssignableWallets, useCategoryMap, useWalletMap } from '@/api/querie
 import type { ScheduledItem } from '@/api/types';
 import { AddTransactionFab } from '@/components/AddTransactionFab';
 import { CalendarGrid, type DayMarker } from '@/components/CalendarGrid';
+import { DailyBalanceCard } from '@/components/DailyBalanceCard';
 import { DayHeader } from '@/components/DayHeader';
 import { MonthForecastCard } from '@/components/MonthForecastCard';
 import { MonthSwitcher } from '@/components/MonthSwitcher';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SpendingByCategoryCard } from '@/components/SpendingByCategoryCard';
+import { SplitIncomeNudge } from '@/components/SplitIncomeNudge';
 import { SubTabs } from '@/components/SubTabs';
 import { FilteredBreakdown } from '@/components/FilteredBreakdown';
 import { SummaryTriple } from '@/components/SummaryTriple';
@@ -52,6 +55,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
 import { currentYearMonth, formatDayHeader, formatShortDate, monthRange, todayISO } from '@/lib/date';
+import { type HomeSection, orderSections } from '@/lib/homeSections';
 import { formatMoney, toNumber } from '@/lib/money';
 import { flattenPages, usePagedScroll } from '@/lib/pagedList';
 import { periodLabel, periodStart } from '@/lib/periods';
@@ -228,9 +232,12 @@ function ResumenTab({ currency }: { currency: string }) {
   const budget = useBudgetReport();
   const scheduled = useScheduled();
   const forecast = useMonthForecast();
+  const daily = useDailyBalance();
   const canSeeNetWorth = useHasFeature('net_worth');
   const netWorth = useNetWorth({ enabled: canSeeNetWorth !== false });
   const { map: categories } = useCategoryMap();
+  const homeOrder = useUIStore((s) => s.homeOrder);
+  const homeHidden = useUIStore((s) => s.homeHidden);
 
   const spendingWallets = (wallets.data ?? []).filter((w) => w.purpose === 'spending');
   // Sin la feature "net_worth" (gratis, ver ECONOMIA-POR-PLAN.md), el tile
@@ -278,6 +285,7 @@ function ResumenTab({ currency }: { currency: string }) {
     budget.refetch();
     scheduled.refetch();
     forecast.refetch();
+    daily.refetch();
     if (canSeeNetWorth !== false) netWorth.refetch();
   });
 
@@ -298,6 +306,138 @@ function ResumenTab({ currency }: { currency: string }) {
   const hasBudget = (budget.data?.rows.some((r) => !r.is_savings) ?? false);
   const topCategory = summary.data?.top_expense_categories[0];
   const month = currentYearMonth();
+
+  // Vistazo condensado: Carteras y Presupuesto ya tienen su propia pantalla con el
+  // detalle; acá sólo la cifra, y un toque lleva a esa pantalla.
+  const glance = (
+    <View className="gap-1.5">
+      <Text className="text-text-muted text-xs font-semibold uppercase tracking-wide">
+        De un vistazo
+      </Text>
+      <View className="-m-1.5 flex-row flex-wrap">
+        <GlanceTile icon="card" label="Carteras" onPress={() => router.push('/wallets')}>
+          {spendingWallets.length === 0 ? (
+            <Text className="text-text-muted text-sm">Crear una</Text>
+          ) : (
+            <>
+              <Money value={spendingTotal} currency={currency} className="text-lg font-bold" />
+              <Text className="text-text-muted text-[11px]" numberOfLines={1}>
+                {spendingWallets.length === 1 ? '1 cartera' : `${spendingWallets.length} carteras`}
+              </Text>
+            </>
+          )}
+        </GlanceTile>
+
+        <GlanceTile icon="bars" label="Presupuesto" onPress={() => router.push('/budgets')}>
+          {!hasBudget ? (
+            <Text className="text-text-muted text-sm">Sin ajustar</Text>
+          ) : (
+            <>
+              <Money
+                value={Math.abs(remaining)}
+                currency={currency}
+                tone={overBudget ? 'expense' : 'income'}
+                className="text-lg font-bold"
+              />
+              <Text className="text-text-muted text-[11px]" numberOfLines={1}>
+                {overBudget ? (
+                  'te pasaste'
+                ) : (
+                  <>
+                    libres de{' '}
+                    <Money value={budgeted} currency={currency} tone="muted" className="text-[11px]" />
+                  </>
+                )}
+              </Text>
+            </>
+          )}
+        </GlanceTile>
+
+        {creditWallets.length > 0 ? (
+          <GlanceTile
+            icon="card"
+            label={cardGuidance.length > 0 ? 'Tarjetas: toca pagar' : 'Deuda en tarjetas'}
+            wide
+            onPress={() => router.push(cardGuidance.length > 0 ? '/statements' : '/wallets')}
+          >
+            {cardGuidance.length > 0 ? (
+              <>
+                {cardDueNow > 0.005 ? (
+                  <Money value={cardDueNow} currency={currency} tone="expense" className="text-lg font-bold" />
+                ) : (
+                  <Text className="text-income text-lg font-bold">Al día ✓</Text>
+                )}
+                <Text className="text-text-muted text-[11px]" numberOfLines={1}>
+                  {cardOverdue ? 'Hay un pago vencido · ' : nextCardDue ? `Vence ${formatShortDate(nextCardDue)} · ` : ''}
+                  usado <Money value={cardDebt} currency={currency} tone="muted" className="text-[11px]" />
+                </Text>
+              </>
+            ) : (
+              <>
+                <Money value={cardDebt} currency={currency} tone="expense" className="text-lg font-bold" />
+                <Text className="text-text-muted text-[11px]" numberOfLines={1}>
+                  {creditWallets.length === 1 ? '1 tarjeta' : `${creditWallets.length} tarjetas`}
+                </Text>
+              </>
+            )}
+          </GlanceTile>
+        ) : null}
+
+        <MemberSpendingTile currency={currency} />
+
+        <GlanceTile
+          icon="tag"
+          label="Gasto principal"
+          wide
+          onPress={() => {
+            if (!topCategory) return router.push('/budgets');
+            const { from, to } = monthRange(month);
+            return router.push(`/category-transactions?category=${topCategory.category}&from=${from}&to=${to}`);
+          }}
+        >
+          {!topCategory ? (
+            <Text className="text-text-muted text-sm">Sin gastos categorizados este mes</Text>
+          ) : (
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-1 flex-row items-center gap-2">
+                <View
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: categories.get(topCategory.category)?.color ?? colors.textMuted }}
+                />
+                <Text
+                  className="text-text flex-1 text-sm"
+                  style={{ fontFamily: fonts.semibold }}
+                  numberOfLines={1}
+                >
+                  {topCategory.category_name ?? 'Sin categoría'}
+                </Text>
+              </View>
+              <Money value={topCategory.spent} currency={currency} tone="expense" className="text-lg font-bold" />
+            </View>
+          )}
+        </GlanceTile>
+      </View>
+    </View>
+  );
+
+  const sections: Record<HomeSection, React.ReactNode> = {
+    forecast: <MonthForecastCard currency={currency} />,
+    daily: <DailyBalanceCard currency={currency} />,
+    categories: <SpendingByCategoryCard currency={currency} />,
+    streak: <StreakCard />,
+    nudges: (
+      <>
+        <SplitIncomeNudge currency={currency} monthIncome={toNumber(summary.data?.month.income)} />
+        <YearReviewNudge />
+        <PeriodReviewNudge />
+        <SubscriptionsNudge />
+      </>
+    ),
+    scheduled: (
+      <ScheduledCard items={scheduled.data ?? []} loading={scheduled.isLoading} currency={currency} />
+    ),
+    glance,
+  };
 
   return (
     <ScrollView
@@ -336,148 +476,24 @@ function ResumenTab({ currency }: { currency: string }) {
         </View>
       ) : null}
 
-      <MonthForecastCard currency={currency} />
-
-      <SpendingByCategoryCard currency={currency} />
+      {orderSections(homeOrder)
+        .filter((section) => !homeHidden.includes(section))
+        .map((section) => (
+          <Fragment key={section}>{sections[section]}</Fragment>
+        ))}
 
       <Pressable
         onPress={() => {
           haptics.tap();
-          router.push('/can-afford');
+          router.push('/home-layout');
         }}
         accessibilityRole="button"
-        className="flex-row items-center justify-between rounded-2xl border border-border px-4 py-3 active:opacity-60"
+        className="self-center px-4 py-2 active:opacity-60"
       >
-        <View className="flex-row items-center gap-2">
-          <Icon name="calculator" size={16} color={colors.primary} />
-          <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
-            ¿Me alcanza para…?
-          </Text>
-        </View>
-        <Icon name="chevron-right" size={14} color={colors.textMuted} />
-      </Pressable>
-
-      <StreakCard />
-
-      <YearReviewNudge />
-      <PeriodReviewNudge />
-      <SubscriptionsNudge />
-
-      <ScheduledCard items={scheduled.data ?? []} loading={scheduled.isLoading} currency={currency} />
-
-      {/* Vistazo condensado: Carteras y Presupuesto ya tienen su propia
-          pantalla con el detalle completo (listas, barras, historial) --
-          acá sólo referenciamos la cifra y un toque lleva a esa pantalla,
-          en vez de repetir listas enteras con su propio "Ver todo" cada
-          una (eran 3 cards separadas antes de esto). */}
-      <View className="gap-1.5">
-        <Text className="text-text-muted text-xs font-semibold uppercase tracking-wide">
-          De un vistazo
+        <Text className="text-text-muted text-sm" style={{ fontFamily: fonts.semibold }}>
+          Ordenar Inicio
         </Text>
-        <View className="-m-1.5 flex-row flex-wrap">
-          <GlanceTile icon="card" label="Carteras" onPress={() => router.push('/wallets')}>
-            {spendingWallets.length === 0 ? (
-              <Text className="text-text-muted text-sm">Crear una</Text>
-            ) : (
-              <>
-                <Money value={spendingTotal} currency={currency} className="text-lg font-bold" />
-                <Text className="text-text-muted text-[11px]" numberOfLines={1}>
-                  {spendingWallets.length === 1 ? '1 cartera' : `${spendingWallets.length} carteras`}
-                </Text>
-              </>
-            )}
-          </GlanceTile>
-
-          <GlanceTile icon="bars" label="Presupuesto" onPress={() => router.push('/budgets')}>
-            {!hasBudget ? (
-              <Text className="text-text-muted text-sm">Sin ajustar</Text>
-            ) : (
-              <>
-                <Money
-                  value={Math.abs(remaining)}
-                  currency={currency}
-                  tone={overBudget ? 'expense' : 'income'}
-                  className="text-lg font-bold"
-                />
-                <Text className="text-text-muted text-[11px]" numberOfLines={1}>
-                  {overBudget ? (
-                    'te pasaste'
-                  ) : (
-                    <>
-                      libres de{' '}
-                      <Money value={budgeted} currency={currency} tone="muted" className="text-[11px]" />
-                    </>
-                  )}
-                </Text>
-              </>
-            )}
-          </GlanceTile>
-
-          {creditWallets.length > 0 ? (
-            <GlanceTile
-              icon="card"
-              label={cardGuidance.length > 0 ? 'Tarjetas: toca pagar' : 'Deuda en tarjetas'}
-              wide
-              onPress={() => router.push(cardGuidance.length > 0 ? '/statements' : '/wallets')}
-            >
-              {cardGuidance.length > 0 ? (
-                <>
-                  {cardDueNow > 0.005 ? (
-                    <Money value={cardDueNow} currency={currency} tone="expense" className="text-lg font-bold" />
-                  ) : (
-                    <Text className="text-income text-lg font-bold">Al día ✓</Text>
-                  )}
-                  <Text className="text-text-muted text-[11px]" numberOfLines={1}>
-                    {cardOverdue ? 'Hay un pago vencido · ' : nextCardDue ? `Vence ${formatShortDate(nextCardDue)} · ` : ''}
-                    usado <Money value={cardDebt} currency={currency} tone="muted" className="text-[11px]" />
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Money value={cardDebt} currency={currency} tone="expense" className="text-lg font-bold" />
-                  <Text className="text-text-muted text-[11px]" numberOfLines={1}>
-                    {creditWallets.length === 1 ? '1 tarjeta' : `${creditWallets.length} tarjetas`}
-                  </Text>
-                </>
-              )}
-            </GlanceTile>
-          ) : null}
-
-          <MemberSpendingTile currency={currency} />
-
-          <GlanceTile
-            icon="tag"
-            label="Gasto principal"
-            wide
-            onPress={() => {
-              if (!topCategory) return router.push('/budgets');
-              const { from, to } = monthRange(month);
-              return router.push(`/category-transactions?category=${topCategory.category}&from=${from}&to=${to}`);
-            }}
-          >
-            {!topCategory ? (
-              <Text className="text-text-muted text-sm">Sin gastos categorizados este mes</Text>
-            ) : (
-              <View className="flex-row items-center justify-between gap-2">
-                <View className="flex-1 flex-row items-center gap-2">
-                  <View
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: categories.get(topCategory.category)?.color ?? colors.textMuted }}
-                  />
-                  <Text
-                    className="text-text flex-1 text-sm"
-                    style={{ fontFamily: fonts.semibold }}
-                    numberOfLines={1}
-                  >
-                    {topCategory.category_name ?? 'Sin categoría'}
-                  </Text>
-                </View>
-                <Money value={topCategory.spent} currency={currency} tone="expense" className="text-lg font-bold" />
-              </View>
-            )}
-          </GlanceTile>
-        </View>
-      </View>
+      </Pressable>
     </ScrollView>
   );
 }

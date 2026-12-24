@@ -89,15 +89,13 @@ export function DragList<T>({
         offsetY.set(0);
         return;
       }
-      setOrder((prev) => {
-        const keys = [...prev];
-        const [moved] = keys.splice(from, 1);
-        keys.splice(to, 0, moved);
-        onReorder(keys);
-        return keys;
-      });
+      const keys = [...order];
+      const [moved] = keys.splice(from, 1);
+      keys.splice(to, 0, moved);
+      setOrder(keys);
+      onReorder(keys);
     },
-    [onReorder, active, offsetY],
+    [order, onReorder, active, offsetY],
   );
 
   return (

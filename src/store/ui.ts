@@ -19,9 +19,14 @@ interface UIState {
   /** Oculta las cifras grandes de los headers de Inicio y Presupuesto (el "ojito"). */
   hideAmounts: boolean;
   toggleHideAmounts: () => void;
-  /** Ahorros que no cuentan como fondo de emergencia (el viaje, el carro). */
-  notEmergency: string[];
-  toggleEmergency: (walletId: string) => void;
+  /** Orden y secciones ocultas de Inicio, en este dispositivo (ver `homeSections`). */
+  homeOrder: string[];
+  homeHidden: string[];
+  setHomeOrder: (order: string[]) => void;
+  toggleHomeSection: (section: string) => void;
+  /** El último ingreso que ya se repartió, o se descartó repartir. */
+  splitHandled: string | null;
+  setSplitHandled: (transactionId: string) => void;
 }
 
 export const useUIStore = create<UIState>()(
@@ -33,13 +38,17 @@ export const useUIStore = create<UIState>()(
       dismissSearchAllHint: () => set({ hasSeenSearchAllHint: true }),
       hideAmounts: false,
       toggleHideAmounts: () => set((s) => ({ hideAmounts: !s.hideAmounts })),
-      notEmergency: [],
-      toggleEmergency: (id) =>
+      homeOrder: [],
+      homeHidden: [],
+      setHomeOrder: (homeOrder) => set({ homeOrder }),
+      toggleHomeSection: (section) =>
         set((s) => ({
-          notEmergency: s.notEmergency.includes(id)
-            ? s.notEmergency.filter((w) => w !== id)
-            : [...s.notEmergency, id],
+          homeHidden: s.homeHidden.includes(section)
+            ? s.homeHidden.filter((h) => h !== section)
+            : [...s.homeHidden, section],
         })),
+      splitHandled: null,
+      setSplitHandled: (splitHandled) => set({ splitHandled }),
     }),
     {
       name: 'budget.ui',

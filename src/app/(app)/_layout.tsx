@@ -239,6 +239,18 @@ export default function AppLayout() {
           options={{ presentation: 'modal', headerShown: false }}
         />
         <Stack.Screen
+          name="daily-balance"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="split-income"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="home-layout"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
           name="debt-plan"
           options={{ presentation: 'modal', headerShown: false }}
         />

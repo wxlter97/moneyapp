@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
-import { useEmergencyFund } from '@/api/queries';
+import { useEmergencyFund, useUpdateWallet } from '@/api/queries';
 import type { EmergencyFund } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -16,7 +16,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { formatCoverage } from '@/lib/emergencyFund';
 import { haptics } from '@/lib/haptics';
 import { toNumber } from '@/lib/money';
-import { useUIStore } from '@/store/ui';
+import { notifyError } from '@/lib/notifyError';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 
@@ -48,13 +48,15 @@ export default function EmergencyFundScreen() {
 
 function Body({ data }: { data: EmergencyFund }) {
   const colors = useColors();
-  const excluded = useUIStore((s) => s.notEmergency);
-  const toggle = useUIStore((s) => s.toggleEmergency);
+  const update = useUpdateWallet();
+  // Se ve el cambio al tocar, sin esperar la respuesta.
+  const [local, setLocal] = useState<Record<string, boolean>>({});
+  const counts = (w: EmergencyFund['wallets'][number]) => local[w.id] ?? w.is_emergency_fund;
   const [goal, setGoal] = useState<Goal>('3');
   const currency = data.base_currency;
   const monthly = toNumber(data.monthly_expenses);
   const saved = data.wallets
-    .filter((w) => !excluded.includes(w.id))
+    .filter(counts)
     .reduce((sum, w) => sum + toNumber(w.balance), 0);
   const covered = saved / monthly;
   const target = monthly * Number(goal);
@@ -106,14 +108,24 @@ function Body({ data }: { data: EmergencyFund }) {
             Desmarcá los que son para otra cosa, como un viaje.
           </Text>
           {data.wallets.map((w) => {
-            const on = !excluded.includes(w.id);
+            const on = counts(w);
             return (
               <Pressable
                 key={w.id}
                 onPress={() => {
                   haptics.selection();
-                  toggle(w.id);
+                  setLocal((prev) => ({ ...prev, [w.id]: !on }));
+                  update.mutate(
+                    { id: w.id, input: { is_emergency_fund: !on } },
+                    {
+                      onError: (err) => {
+                        setLocal((prev) => ({ ...prev, [w.id]: on }));
+                        notifyError(err, 'No se pudo guardar.');
+                      },
+                    },
+                  );
                 }}
+                disabled={update.isPending}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
                 className="min-h-[48px] flex-row items-center gap-3 active:opacity-60"
