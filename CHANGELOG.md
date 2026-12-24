@@ -8,6 +8,11 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.23.1] - 2026-12-24
+
+### Corregido
+- iPhone: la campanita de notificaciones no respondía al tocarla. Tampoco otros botones de solo ícono, como editar una cartera o cambiar de día.
+
 ## [1.23.0] - 2026-12-24
 
 ### Agregado
