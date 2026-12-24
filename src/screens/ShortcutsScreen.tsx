@@ -21,9 +21,17 @@ import { usePullRefresh } from '@/components/ui/PullRefresh';
 import { TextField } from '@/components/ui/TextField';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { config } from '@/config';
+import {
+  activateShortcutWallet,
+  forgetShortcutToken,
+  hasPaymentShortcut,
+  shortcutWallets,
+} from '@/lib/paymentShortcut';
 import { formatDateTime } from '@/lib/date';
 import { haptics } from '@/lib/haptics';
 import { notifyError } from '@/lib/notifyError';
+import { sharePaymentShortcut } from '@/lib/sharePaymentShortcut';
+import { useWorkspaceStore } from '@/store/workspace';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 
@@ -71,6 +79,9 @@ export default function ShortcutsScreen() {
   const [justCreated, setJustCreated] = useState<PersonalAccessToken | null>(null);
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
 
+  // Con la acción propia de la app, armarlo a mano queda como alternativa.
+  const [showManual, setShowManual] = useState(!hasPaymentShortcut);
+
   const tokens = tokensQ.data ?? [];
   const refresh = usePullRefresh(tokensQ.isFetching && !tokensQ.isLoading, () => tokensQ.refetch());
 
@@ -102,6 +113,7 @@ export default function ShortcutsScreen() {
   async function onRevoke(id: string) {
     try {
       await deleteToken.mutateAsync(id);
+      forgetShortcutToken(id);
       haptics.success();
     } catch (err) {
       notifyError(err, 'No se pudo revocar el token.');
@@ -118,10 +130,13 @@ export default function ShortcutsScreen() {
       >
         <Card>
           <Text className="text-text-muted text-sm leading-5">
-            Registrá los gastos solos cuando tu banco o Wallet te avisan de una compra, sin abrir la
-            app. Cada token queda fijo a una cartera; para otra tarjeta, generá otro.
+            {hasPaymentShortcut
+              ? 'Registrá solos los pagos que hacés con Apple Pay, sin abrir la app.'
+              : 'Registrá los gastos solos cuando tu banco o Wallet te avisan de una compra, sin abrir la app. Cada token queda fijo a una cartera; para otra tarjeta, generá otro.'}
           </Text>
         </Card>
+
+        {hasPaymentShortcut ? <NativeActionCards /> : null}
 
         {justCreated ? (
           <RevealedTokenCard
@@ -151,51 +166,171 @@ export default function ShortcutsScreen() {
               </View>
             ))}
           </Card>
-        ) : (
+        ) : hasPaymentShortcut ? null : (
           <EmptyState
             title="Sin tokens todavía"
             hint="Generá uno abajo para poder usarlo en un Atajo."
           />
         )}
 
-        <Card title="Generar uno nuevo">
-          <View className="gap-3">
-            <TextField
-              label="Nombre"
-              placeholder="p. ej. iPhone de Juan"
-              value={name}
-              onChangeText={(t) => {
-                setName(t);
-                if (createError) setCreateError(null);
-              }}
-            />
-            <PickerRow
-              label="Cartera"
-              options={walletOptions}
-              value={walletId}
-              onChange={(v) => {
-                setWalletId(v);
-                setWalletPickerOpen(false);
-              }}
-              open={walletPickerOpen}
-              onToggle={() => setWalletPickerOpen((v) => !v)}
-              placeholder={walletsQ.isLoading ? 'Cargando…' : 'Elegir'}
-            />
-            {createError ? <Text className="text-expense text-xs">{createError}</Text> : null}
-            <Button
-              label="Generar token"
-              loading={createToken.isPending}
-              disabled={!name.trim() || !walletId}
-              onPress={onCreate}
-            />
-          </View>
-        </Card>
+        {showManual ? (
+          <>
+            <Card title="Generar uno nuevo">
+              <View className="gap-3">
+                <TextField
+                  label="Nombre"
+                  placeholder="p. ej. iPhone de Juan"
+                  value={name}
+                  onChangeText={(t) => {
+                    setName(t);
+                    if (createError) setCreateError(null);
+                  }}
+                />
+                <PickerRow
+                  label="Cartera"
+                  options={walletOptions}
+                  value={walletId}
+                  onChange={(v) => {
+                    setWalletId(v);
+                    setWalletPickerOpen(false);
+                  }}
+                  open={walletPickerOpen}
+                  onToggle={() => setWalletPickerOpen((v) => !v)}
+                  placeholder={walletsQ.isLoading ? 'Cargando…' : 'Elegir'}
+                />
+                {createError ? <Text className="text-expense text-xs">{createError}</Text> : null}
+                <Button
+                  label="Generar token"
+                  loading={createToken.isPending}
+                  disabled={!name.trim() || !walletId}
+                  onPress={onCreate}
+                />
+              </View>
+            </Card>
 
-        {canInstall ? <InstallShortcutCard /> : null}
+            {canInstall ? <InstallShortcutCard /> : null}
 
-        <SetupInstructionsCard manualAlternative={canInstall} />
+            <SetupInstructionsCard manualAlternative={canInstall} />
+          </>
+        ) : (
+          <Button label="Armarlo a mano con un token" variant="ghost" onPress={() => setShowManual(true)} />
+        )}
       </FormScroll>
     </ProFeatureGate>
+  );
+}
+
+/** La acción de la app para Atajos: se activa por cartera, sin tokens a la vista. */
+function NativeActionCards() {
+  const { data: tokens } = usePersonalTokens();
+  const { data: wallets, isLoading } = useWallets();
+  const workspaceId = useWorkspaceStore((s) => s.activeId);
+  const createToken = useCreatePersonalToken();
+  const deleteToken = useDeletePersonalToken();
+  const [saved, setSaved] = useState(shortcutWallets);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function onToggle(walletId: string, tokenId: string | undefined) {
+    if (!workspaceId) return;
+    setBusyId(walletId);
+    try {
+      if (tokenId) {
+        await deleteToken.mutateAsync(tokenId);
+        forgetShortcutToken(tokenId);
+      } else {
+        const created = await createToken.mutateAsync({ name: 'Acción de Atajos', walletId });
+        try {
+          activateShortcutWallet(created, workspaceId);
+        } catch (err) {
+          // Que no quede en el servidor un token que nadie tiene.
+          await deleteToken.mutateAsync(created.id).catch(() => {});
+          throw err;
+        }
+      }
+      haptics.success();
+    } catch (err) {
+      notifyError(err, tokenId ? 'No se pudo desactivar.' : 'No se pudo activar.');
+    } finally {
+      setSaved(shortcutWallets());
+      setBusyId(null);
+    }
+  }
+
+  async function onAddShortcut() {
+    haptics.tap();
+    try {
+      await sharePaymentShortcut();
+    } catch (err) {
+      notifyError(err, 'No se pudo abrir el atajo.');
+    }
+  }
+
+  return (
+    <>
+      <Card title="1. Activá la cartera de tu tarjeta">
+        {isLoading ? <LoadingState /> : null}
+        {(wallets ?? []).map((w, i) => {
+          // Si el token se revocó desde otro lado, la acción ya no funciona.
+          const active = saved.find(
+            (s) => s.id === w.id && (!tokens || tokens.some((t) => t.id === s.tokenId)),
+          );
+          return (
+            <View key={w.id}>
+              {i > 0 ? <View className="h-px bg-border/30" /> : null}
+              <View className="flex-row items-center gap-3 py-2">
+                <Text className="text-text flex-1 text-base" numberOfLines={1}>
+                  {walletLabel(w)}
+                </Text>
+                <Button
+                  label={active ? 'Desactivar' : 'Activar'}
+                  accessibilityLabel={`${active ? 'Desactivar' : 'Activar'} ${walletLabel(w)}`}
+                  variant={active ? 'ghost' : 'primary'}
+                  loading={busyId === w.id}
+                  disabled={busyId !== null}
+                  onPress={() => onToggle(w.id, active?.tokenId)}
+                />
+              </View>
+            </View>
+          );
+        })}
+      </Card>
+
+      <Card title="2. Agregá el atajo">
+        <View className="gap-3">
+          <Button
+            label="Agregar a Atajos"
+            disabled={saved.length === 0 || busyId !== null}
+            onPress={onAddShortcut}
+          />
+          <Text className="text-text-muted text-sm leading-5">
+            En la hoja que se abre, elegí «Atajos» y después «Agregar atajo».
+          </Text>
+        </View>
+      </Card>
+
+      <Card title="3. Que se ejecute al pagar">
+        <View className="gap-3">
+          <Text className="text-text-muted text-sm leading-5">
+            En el atajo «Registrar pago», tocá «Editar», buscá «Wallet» y elegí el que aparece bajo
+            «Automatización». Queda para cualquier tarjeta.
+          </Text>
+          {saved.length > 1 ? (
+            <Text className="text-text-muted text-sm leading-5">
+              Como activaste más de una cartera, armá un atajo por tarjeta: en cada uno cambiá
+              «Cualquier tarjeta» por la tarjeta y elegí su «Cartera».
+            </Text>
+          ) : null}
+          <Text className="text-text-muted text-sm leading-5">
+            Por último, tocá ▶ una vez y permití el acceso a porksupuesto. Así no te lo pide en
+            medio de un pago. Va a decir que no llegó ningún monto: es lo esperado.
+          </Text>
+          <Text className="text-text-muted text-xs leading-4">
+            Funciona al pagar con Apple Pay acercando el iPhone (iOS 27 o posterior). Si no
+            reconocemos el comercio, el gasto queda en Importaciones para que elijas la categoría.
+          </Text>
+        </View>
+      </Card>
+    </>
   );
 }
 
