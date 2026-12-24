@@ -92,7 +92,7 @@ function Debts({ data }: { data: DebtPlan }) {
             router.push(`/wallet/${d.wallet}`);
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Editar ${d.name}`}
+          accessibilityHint="Abre la cartera para editarla"
           className="mt-2 border-t border-border/30 pt-3 active:opacity-60"
         >
           <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">

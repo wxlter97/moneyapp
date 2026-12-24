@@ -19,6 +19,9 @@ interface UIState {
   /** Oculta las cifras grandes de los headers de Inicio y Presupuesto (el "ojito"). */
   hideAmounts: boolean;
   toggleHideAmounts: () => void;
+  /** Ahorros que no cuentan como fondo de emergencia (el viaje, el carro). */
+  notEmergency: string[];
+  toggleEmergency: (walletId: string) => void;
 }
 
 export const useUIStore = create<UIState>()(
@@ -30,6 +33,13 @@ export const useUIStore = create<UIState>()(
       dismissSearchAllHint: () => set({ hasSeenSearchAllHint: true }),
       hideAmounts: false,
       toggleHideAmounts: () => set((s) => ({ hideAmounts: !s.hideAmounts })),
+      notEmergency: [],
+      toggleEmergency: (id) =>
+        set((s) => ({
+          notEmergency: s.notEmergency.includes(id)
+            ? s.notEmergency.filter((w) => w !== id)
+            : [...s.notEmergency, id],
+        })),
     }),
     {
       name: 'budget.ui',

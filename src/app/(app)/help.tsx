@@ -52,6 +52,21 @@ const SECTIONS: FaqSection[] = [
       'Ponele un límite mensual a cualquier categoría (o grupo) desde la pestaña Presupuesto, y seguí cuánto llevás gastado contra ese límite. Podés activar un aviso cuando una categoría se acerca a agotarlo (Herramientas → Notificaciones).',
   },
   {
+    title: 'Cierre de período y del año',
+    body:
+      'Al terminar el mes, Herramientas → Análisis → Cierre de período muestra cuánto entró, en qué te pasaste y qué sobró, y te sugiere un presupuesto para cada categoría según lo que gastaste en los últimos tres. Desmarcá lo que no quieras y aplicá el resto. Resumen del año hace lo mismo con los doce meses.',
+  },
+  {
+    title: 'Pagos fijos y gastos anuales',
+    body:
+      'Pagos fijos (Herramientas → Análisis) suma tus recurrentes al mes y al año, y avisa cuando uno cobra más que antes. Lo que se paga una vez al año, como un seguro, se puede "Apartar": cada período se suma una parte al presupuesto de su categoría y se acumula ahí hasta que toque pagarlo.',
+  },
+  {
+    title: 'Deudas y fondo de emergencia',
+    body:
+      'Plan de deudas calcula cuándo terminás de pagar y cuántos intereses te ahorrás si ponés algo más cada mes. Podés empezar por la tasa más alta (cuesta menos) o por la deuda más chica (terminás una antes). Fondo de emergencia te dice cuántos meses de gastos cubren tus ahorros.',
+  },
+  {
     title: 'Seguridad',
     body:
       'Bloqueo con PIN o Face ID/Touch ID al volver del segundo plano (Herramientas → Seguridad), y verificación en dos pasos (2FA) para el inicio de sesión con tu app de autenticación favorita. Ninguno de los dos es obligatorio, pero se recomiendan si compartís el celular o el presupuesto tiene movimientos sensibles.',

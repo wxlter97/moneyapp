@@ -83,7 +83,7 @@ function Forecast({ data, currency }: { data: MonthForecast; currency: string })
             )}
             {data.daily_pace != null ? (
               <Text className="text-text-muted">
-                {' · '}tu promedio es <Money value={pace} currency={currency} masked={masked} tone="muted" className="text-sm" />
+                {' · '}tu promedio diario es <Money value={pace} currency={currency} masked={masked} tone="muted" className="text-sm" />
               </Text>
             ) : null}
           </Text>

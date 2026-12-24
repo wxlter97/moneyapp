@@ -1441,6 +1441,35 @@ export interface DebtPlan {
   snowball: Payoff | null;
 }
 
+/** `reports/emergency-fund/`. */
+export interface EmergencyFund {
+  base_currency: string;
+  months_averaged: number;
+  /** null sin un mes cerrado de historial. */
+  monthly_expenses: Money | null;
+  wallets: { id: UUID; name: string; balance: Money }[];
+}
+
+/** El año en números -- `reports/year-review/`. */
+export interface YearReview {
+  year: number;
+  until: ISODate;
+  is_closed: boolean;
+  base_currency: string;
+  income: Money;
+  expenses: Money;
+  savings: Money;
+  net: Money;
+  /** El mismo tramo del año anterior; null si no hay gastos de entonces. */
+  previous_expenses: Money | null;
+  transactions: number;
+  months: CashflowPoint[];
+  best_month: number | null;
+  priciest_month: number | null;
+  categories: SpendRow[];
+  biggest: { id: UUID; name: string; date: ISODate; amount: Money }[];
+}
+
 /** Cuánto apartar este mes para una cartera de ahorro -- `reports/savings-plan/`. */
 export interface SavingsPlan {
   wallet: UUID;

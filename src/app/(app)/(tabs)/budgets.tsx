@@ -166,7 +166,7 @@ export default function BudgetScreen() {
           <>
             {spendingGroups.length > 0 ? (
               <>
-                <View className="py-1">
+                <View className="pb-1 pt-3">
                   <BudgetMeter spent={spent} budgeted={budgeted} currency={currency} size="lg" showTicks pace={pace?.ratio} />
                   {pace && budgeted > 0 ? (
                     <PaceNote pace={pace} spent={spent} budgeted={budgeted} currency={currency} />

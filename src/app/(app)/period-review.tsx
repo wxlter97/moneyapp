@@ -257,7 +257,6 @@ function Suggestions({ data, label }: { data: PeriodReview; label: string }) {
                 onPress={() => toggle(s.category)}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
-                accessibilityLabel={s.category_name ?? 'Sin categoría'}
                 className="min-h-[48px] flex-row items-center gap-3 active:opacity-60"
               >
                 <View

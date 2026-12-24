@@ -8,6 +8,23 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.27.0] - 2026-12-24
+
+### Agregado
+- Fondo de emergencia (Herramientas → Análisis): cuántos meses de gastos cubren tus ahorros y cuánto te falta para llegar a tres o seis. Vos elegís qué ahorros cuentan.
+- Resumen del año: cuánto entró y gastaste, mes a mes, en qué se fue y tus gastos más grandes. Aparece en Inicio del 26 de diciembre al 15 de enero.
+- Herramientas: un buscador, por nombre o por lo que hacen.
+- Ayuda: cierre de período, pagos fijos, deudas y fondo de emergencia.
+
+### Cambiado
+- Inicio explica qué es la cifra grande: todo lo que tenés menos lo que debés.
+- «Nueva categoría» está junto a la lista de categorías, no debajo de la cartera.
+- Las descripciones de las herramientas se leen completas en dos líneas.
+
+### Corregido
+- El lector de pantalla leía los gastos del mes con un «más» adelante.
+- iPhone: lo escrito en los buscadores quedaba más abajo que el ícono.
+
 ## [1.26.0] - 2026-12-24
 
 ### Agregado
