@@ -253,7 +253,9 @@ function ImportCard({
           <Text className="text-text-muted text-xs" numberOfLines={1}>
             {log.status === 'auto_handled'
               ? 'No era un correo bancario, era la verificación de tu proveedor de correo.'
-              : (log.bank_name ?? 'Banco no identificado')}
+              : (log.bank_name ??
+                  // Un correo sin banco reconocido falla: lo demás sin banco vino de un Atajo.
+                  (log.status === 'failed' ? 'Banco no identificado' : 'Atajo del iPhone'))}
             {log.status !== 'auto_handled' && log.extracted_date ? ` · ${formatShortDate(log.extracted_date)}` : ''}
           </Text>
           {log.raw_email_subject ? (

@@ -322,8 +322,8 @@ function ResumenTab({ currency }: { currency: string }) {
               <Icon name="inbox" size={14} color={colors.warning} />
               <Text className="text-warning text-xs" style={{ fontFamily: fonts.semibold }}>
                 {summary.data.pending_email_imports === 1
-                  ? '1 importación por correo pendiente.'
-                  : `${summary.data.pending_email_imports} importaciones por correo pendientes.`}
+                  ? '1 gasto importado por revisar.'
+                  : `${summary.data.pending_email_imports} gastos importados por revisar.`}
               </Text>
             </Pressable>
           ) : null}

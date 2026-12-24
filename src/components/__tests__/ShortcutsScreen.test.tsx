@@ -72,7 +72,7 @@ describe('ShortcutsScreen', () => {
     await render(<ShortcutsScreen />);
 
     expect(screen.queryByRole('button', { name: 'Instalar atajo' })).toBeNull();
-    expect(screen.getByText('Cómo armarlo en Shortcuts')).toBeTruthy();
+    expect(screen.getByText('Cómo armarlo en el iPhone')).toBeTruthy();
   });
 
   it('con link configurado, ofrece instalarlo y deja las instrucciones como alternativa', async () => {

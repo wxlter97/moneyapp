@@ -131,7 +131,7 @@ export default function ConfirmImportScreen() {
         <FormScroll contentContainerClassName="gap-4 py-2">
           {log ? (
             <View className="gap-0.5 rounded-2xl bg-surface-2 px-4 py-3">
-              <Text className="text-text-muted text-xs">Del correo</Text>
+              <Text className="text-text-muted text-xs">{log.bank_name ? 'Del correo' : 'Del atajo'}</Text>
               <Text className="text-text text-sm" numberOfLines={2}>
                 {log.raw_email_subject || 'Sin asunto'}
                 {log.bank_name ? ` · ${log.bank_name}` : ''}
