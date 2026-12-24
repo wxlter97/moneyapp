@@ -11,6 +11,7 @@ import * as authApi from '@/api/auth';
 import { loadTokens, registerAuthFailureHandler } from '@/api/client';
 import { pushDevices } from '@/api/resources';
 import type { User } from '@/api/types';
+import { clearPaymentShortcut, revokeShortcutTokens } from '@/lib/paymentShortcut';
 import { getCachedPushDevice, clearCachedPushDevice } from '@/lib/notifications';
 import { queryClient } from '@/lib/queryClient';
 import { unsubscribeWebPush } from '@/lib/webPush';
@@ -180,6 +181,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
       if (device.platform === 'web') await unsubscribeWebPush().catch(() => {});
       clearCachedPushDevice();
     }
+    await revokeShortcutTokens();
     await authApi.logout();
     useWorkspaceStore.getState().reset();
     // Que no queden los datos de esta cuenta guardados en el dispositivo.
@@ -198,7 +200,10 @@ registerAuthFailureHandler(() => {
 useAuthStore.subscribe((s, prev) => {
   if (s.status === 'anonymous') {
     void asyncKVStorage.removeItem(USER_KEY).catch(() => {});
-    if (prev.status !== 'anonymous') clearWidgets();
+    if (prev.status !== 'anonymous') {
+      clearWidgets();
+      clearPaymentShortcut();
+    }
   } else if (s.user && s.user !== prev.user) {
     void asyncKVStorage.setItem(USER_KEY, JSON.stringify(s.user)).catch(() => {});
   }

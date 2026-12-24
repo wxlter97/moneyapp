@@ -8,6 +8,11 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.22.0] - 2026-12-23
+
+### Agregado
+- App del iPhone: los pagos con Apple Pay se pueden registrar solos con la acción «Registrar pago» de la app Atajos. Se activa por cartera en Herramientas → Atajos, sin copiar tokens ni direcciones, y el atajo se agrega casi armado: solo falta sumarle «Wallet».
+
 ## [1.21.0] - 2026-12-24
 
 ### Agregado
