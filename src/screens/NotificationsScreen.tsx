@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Switch, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
@@ -144,7 +145,8 @@ export default function NotificationsScreen() {
       | 'warn_monthly_summary'
       | 'warn_statement_cutoff'
       | 'warn_weekly_summary'
-      | 'warn_imports_stopped',
+      | 'warn_imports_stopped'
+      | 'push_imports',
     value: boolean,
   ) {
     setSaveError(null);
@@ -203,6 +205,13 @@ export default function NotificationsScreen() {
         ) : prefs ? (
           <>
             <Card title="Qué avisar">
+              <ToggleRow
+                title="Correos del banco"
+                hint="Cuando llega una compra, se registra sola o no se pudo leer. Apagado, igual queda en la campanita."
+                value={prefs.push_imports ?? true}
+                onChange={(v) => onToggle('push_imports', v)}
+              />
+              <View className="h-px bg-border/30" />
               <ToggleRow
                 title="Gastos recurrentes"
                 hint="Un día antes de que venza."
@@ -396,6 +405,10 @@ function ToggleRow({
   );
 }
 
+/** La instalación propia, sin cuenta de pago de Apple (ver `withoutPush` en `app.config.js`). */
+const SIGNED_WITHOUT_PUSH =
+  Platform.OS === 'ios' && !!Constants.expoConfig?.ios?.bundleIdentifier?.endsWith('.prueba');
+
 function DeviceCard({
   status,
   busy,
@@ -436,6 +449,10 @@ function DeviceCard({
   } else if (status.permission !== 'granted') {
     title = 'Los avisos están desactivados';
     hint = 'Dale permiso para poder avisarte de recurrentes, cuotas y presupuesto.';
+  } else if (!status.subscribed && SIGNED_WITHOUT_PUSH) {
+    title = 'Esta app no recibe push';
+    hint =
+      'Está instalada con una cuenta gratuita de Apple, que no los permite. Para recibirlos en este iPhone, abrí money.wxlter.dev en Safari, agregala a la pantalla de inicio y activá los avisos ahí.';
   } else if (!status.subscribed) {
     title = 'Este dispositivo no está registrado';
     hint = 'El permiso está concedido pero no hay una suscripción viva: revalidá para registrarlo de nuevo.';

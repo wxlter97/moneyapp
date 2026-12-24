@@ -162,6 +162,17 @@ export function actionsForNotification(
       );
       break;
     }
+    case 'import_registered': {
+      const logId = str(data.log_id);
+      if (logId) {
+        actions.push({ kind: 'route', label: 'Ver o deshacer', href: `/import/${logId}` as Href });
+      }
+      break;
+    }
+    case 'import_failed':
+      actions.push({ kind: 'route', label: 'Ver correos', href: withQuery('/imports', { history: '1' }) });
+      actions.push({ kind: 'route', label: 'Registrar a mano', href: '/transaction/new' });
+      break;
     // Aviso local del iPhone (ver `native/PaymentShortcut.swift`).
     case 'payment_registered': {
       const id = str(data.transaction_id);

@@ -18,6 +18,47 @@ describe('service worker de la PWA', () => {
     expect(sw).toMatch(/addEventListener\(\s*'notificationclick'/);
   });
 
+  describe('al tocar un aviso', () => {
+    const importNotice = { type: 'email_import_pending', log_id: 'a1', workspace: 'w1' };
+    const importPath = '/import/a1?workspace=w1';
+
+    async function tap(data: unknown, windows: unknown[]) {
+      const handlers: Record<string, (event: unknown) => void> = {};
+      const openWindow = jest.fn();
+      const self = {
+        addEventListener: (name: string, fn: (event: unknown) => void) => (handlers[name] = fn),
+        clients: { matchAll: async () => windows, openWindow },
+      };
+      new Function('self', 'caches', 'fetch', read('public/sw.js'))(self, {}, jest.fn());
+      let done: unknown;
+      handlers.notificationclick({
+        notification: { close: jest.fn(), data },
+        waitUntil: (p: unknown) => (done = p),
+      });
+      await done;
+      return openWindow;
+    }
+
+    it('el de una importación la abre, y los demás abren la app', async () => {
+      expect(await tap(importNotice, [])).toHaveBeenCalledWith(importPath);
+      const registered = { ...importNotice, type: 'import_registered' };
+      expect(await tap(registered, [])).toHaveBeenCalledWith(importPath);
+      expect(await tap({ type: 'import_failed' }, [])).toHaveBeenCalledWith('/imports?history=1');
+      expect(await tap({ type: 'weekly_summary' }, [])).toHaveBeenCalledWith('/');
+    });
+
+    it('con la app ya abierta usa esa ventana', async () => {
+      const navigate = jest.fn().mockRejectedValue(new Error('de otro worker'));
+      const client = { focus: jest.fn(), navigate };
+      client.focus.mockResolvedValue(client);
+      expect(await tap(importNotice, [client])).not.toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith(importPath);
+      await tap({ type: 'test' }, [client]);
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(client.focus).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('todo lo que registra un worker registra el mismo script', () => {
     const registered = new Set<string>();
     for (const file of ['src/lib/webPush.ts', 'scripts/pwa-postbuild.js']) {

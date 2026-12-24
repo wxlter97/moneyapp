@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { isAxiosError } from 'axios';
 import { Keyboard, Platform, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 
@@ -10,6 +11,7 @@ import {
   useCardProducts,
   useLoyaltyMerchants,
   useCategories,
+  useConfirmEmailImport,
   useCreateTransaction,
   useDeleteTransaction,
   useHasFeature,
@@ -21,6 +23,7 @@ import {
 import { useAssignableWallets, walletOption } from '@/api/queries/lookups';
 import { errorMessage, fieldErrors } from '@/api/errors';
 import type {
+  EmailImportLog,
   LoyaltyCategoryRate,
   ParseCandidate,
   ReceiptCandidate,
@@ -29,6 +32,7 @@ import type {
   TransactionType,
 } from '@/api/types';
 import { CategoryPickerField } from '@/components/CategoryGrid';
+import { MerchantRuleSwitch, type NewMerchantRule } from '@/components/MerchantRuleSwitch';
 import { ParseTextField } from '@/components/ParseTextField';
 import { ReceiptField } from '@/components/ReceiptField';
 import { ReceiptScanButton } from '@/components/ReceiptScanButton';
@@ -66,7 +70,8 @@ export interface TransactionPrefill {
   /** Opcional: un aviso de saldo bajo no sabe cuánto conviene transferir. */
   amount?: string;
   categoryId?: string | null;
-  walletId: string;
+  /** `null` si no se sabe: hay que elegirla. */
+  walletId: string | null;
   toWalletId?: string | null;
   date: string;
   note?: string;
@@ -83,6 +88,11 @@ interface TransactionFormProps {
   duplicateFromId?: string;
   /** Precarga desde un ítem "Programado" (ver `TransactionPrefill`). */
   prefill?: TransactionPrefill;
+  /** Confirma esta importación con lo que se elija (junto con su `prefill`), en vez de
+   * crear un movimiento aparte. */
+  importLog?: EmailImportLog;
+  /** Arriba de todo, dentro del scroll. */
+  header?: ReactNode;
 }
 
 /** Tamaño del monto según cuántos caracteres tiene. Clases completas y
@@ -131,7 +141,7 @@ function lowConfidenceFields(confidence: Record<string, string>): string[] {
     .map((field) => CAMPOS[field]);
 }
 
-export function TransactionForm({ transactionId, duplicateFromId, prefill }: TransactionFormProps) {
+export function TransactionForm({ transactionId, duplicateFromId, prefill, importLog, header }: TransactionFormProps) {
   const colors = useColors();
   const editing = !!transactionId;
   const sourceId = transactionId ?? duplicateFromId;
@@ -155,6 +165,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   const canSplitCategories = useHasFeature('split_categories');
   const canSplitPeople = useHasFeature('split_people');
   const create = useCreateTransaction();
+  const confirmImport = useConfirmEmailImport();
   const update = useUpdateTransaction();
   const remove = useDeleteTransaction();
   const uploadReceipt = useUploadReceipt();
@@ -175,6 +186,8 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   const [chosenMerchantId, setChosenMerchantId] = useState<string | null>(null);
   const [clientId] = useState(newClientId);
   const [formError, setFormError] = useState<string | null>(null);
+  // Al confirmar una importación: la regla a guardar, o `null` si no se pidió.
+  const [newRule, setNewRule] = useState<NewMerchantRule | null>(null);
   // Mini-formulario inline de "Registrar reembolso" -- ver más abajo. No es
   // un campo de la transacción: crea OTRA transacción (el ingreso real que
   // devuelve la plata, ver `useRegisterRefund`), así que vive fuera de
@@ -221,6 +234,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   );
 
   const isTransfer = type === 'transfer';
+  const canFillWithAI = !editing && !importLog;
 
   const workspaceId = useWorkspaceStore((s) => s.activeId);
   const lastWalletReady = useLastWalletStore((s) => s.hydrated);
@@ -236,7 +250,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
   // En nativo el monto se escribe sólo con el `NumPad` de la app (nunca se abre
   // también el teclado del sistema), y está a la vista mientras se escribe el
   // monto: tocar cualquier otro campo lo esconde.
-  const [padOpen, setPadOpen] = useState(Platform.OS !== 'web' && !editing);
+  const [padOpen, setPadOpen] = useState(Platform.OS !== 'web' && !editing && !importLog);
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const sub = Keyboard.addListener(
@@ -324,7 +338,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
 
   const amountNum = Number(amount.replace(',', '.'));
   const amountValid = Number.isFinite(amountNum) && amountNum > 0;
-  const busy = create.isPending || update.isPending || remove.isPending;
+  const busy = create.isPending || confirmImport.isPending || update.isPending || remove.isPending;
   const canSubmit =
     amountValid &&
     !!walletId &&
@@ -616,6 +630,10 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
         payload.pre_discount_amount = appliedDiscount.original.toFixed(2);
       }
     }
+    if (importLog) {
+      await submitImport(importLog, payload);
+      return;
+    }
     if (!editing && prefill?.recurringExpenseId) {
       payload.recurring_expense = prefill.recurringExpenseId;
     }
@@ -654,6 +672,43 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
       setDuplicateWarning(null);
       setFields(fieldErrors(err));
       setFormError(errorMessage(err, 'No se pudo guardar la transacción.'));
+    }
+  }
+
+  async function submitImport(log: EmailImportLog, payload: TransactionInput) {
+    try {
+      const { resulting_transaction: id } = await confirmImport.mutateAsync({
+        id: log.id,
+        input: {
+          ...payload,
+          ...(duplicateWarning && { allow_duplicate: true }),
+          ...(newRule && (newRule.merchant.trim() || newRule.sameCard) && {
+            rule_merchant: newRule.merchant.trim(),
+            rule_same_amount: newRule.sameAmount,
+            rule_same_wallet: newRule.sameWallet,
+            rule_same_card: newRule.sameCard,
+            rule_auto_confirm: newRule.autoConfirm,
+          }),
+        },
+      });
+      let receiptFailed = false;
+      if (pendingReceipt && id) {
+        await uploadReceipt.mutateAsync({ id, file: pendingReceipt }).catch(() => (receiptFailed = true));
+      }
+      haptics.success();
+      if (receiptFailed) showSnackbar({ message: 'Se guardó, pero no se pudo subir el recibo.' });
+      else toast(SAVED_MESSAGE[type]);
+      dismissModal();
+    } catch (err) {
+      haptics.error();
+      // Repetida y sin aviso previo (el chequeo de `onSubmit` no llegó a responder).
+      if (isAxiosError(err) && err.response?.status === 409) {
+        setDuplicateWarning([]);
+        return;
+      }
+      setDuplicateWarning(null);
+      setFields(fieldErrors(err));
+      setFormError(errorMessage(err, 'No se pudo confirmar la importación.'));
     }
   }
 
@@ -723,6 +778,8 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
         className="flex-1"
         contentContainerClassName="gap-4 py-3"
       >
+        {header}
+
         <Segmented
           value={type}
           onChange={onChangeType}
@@ -734,19 +791,19 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
         />
 
         {/* Las tres entradas de IA, sólo al crear: llenar el formulario de algo
-            que ya existe no tendría sentido. Las tres se esconden solas si el
+            que ya existe (o que ya trae el correo) no tendría sentido. Las tres se esconden solas si el
             backend no tiene IA configurada.
 
             La frase y el dictado sirven para gasto e ingreso (pueden decir
             "me pagaron"); el escaneo es sólo para gasto, porque un recibo
             nunca es un ingreso ni una transferencia. */}
-        {!editing && !isTransfer ? (
+        {canFillWithAI && !isTransfer ? (
           <ParseTextField walletId={walletId} onParsed={(c) => onParsed(c, 'parse')} />
         ) : null}
-        {!editing && !isTransfer ? (
+        {canFillWithAI && !isTransfer ? (
           <VoiceInputButton walletId={walletId} onParsed={(c) => onParsed(c, 'voice')} />
         ) : null}
-        {!editing && type === 'expense' ? (
+        {canFillWithAI && type === 'expense' ? (
           <ReceiptScanButton walletId={walletId} onScanned={onScanned} />
         ) : null}
 
@@ -816,7 +873,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
                 value={amountText}
                 onChangeText={onAmountKeyPress}
                 keyboardType="decimal-pad"
-                autoFocus={!editing}
+                autoFocus={!editing && !importLog}
                 accessibilityLabel="Monto"
                 caretHidden
                 contextMenuHidden
@@ -923,6 +980,19 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
             </>
           ) : null}
         </View>
+
+        {importLog ? (
+          <MerchantRuleSwitch
+            log={importLog}
+            category={selectedCategory}
+            toWallet={isTransfer ? assignableWallets.find((w) => w.id === toWalletId) : undefined}
+            isTransfer={isTransfer}
+            wallet={selectedWallet}
+            value={newRule}
+            onChange={setNewRule}
+            error={fields.rule_merchant}
+          />
+        ) : null}
 
         {offerSavingsTransfer ? (
           <View className="gap-2 rounded-xl bg-surface-2 px-3 py-2.5">
@@ -1365,9 +1435,9 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
         {duplicateWarning ? (
           <View className="gap-2 rounded-2xl bg-warning/10 p-3">
             <Text className="text-text text-sm">
-              {duplicateWarning.length === 1
-                ? 'Ya existe una transacción parecida'
-                : `Ya existen ${duplicateWarning.length} transacciones parecidas`}{' '}
+              {duplicateWarning.length > 1
+                ? `Ya existen ${duplicateWarning.length} transacciones parecidas`
+                : 'Ya existe una transacción parecida'}{' '}
               (misma cartera, monto y fecha cercana). ¿Registrar de todas formas?
             </Text>
             <View className="flex-row gap-2">
@@ -1377,7 +1447,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
               <View className="flex-1">
                 <Button
                   label="Guardar igual"
-                  loading={create.isPending || update.isPending}
+                  loading={create.isPending || confirmImport.isPending || update.isPending}
                   onPress={doSubmit}
                 />
               </View>
@@ -1386,7 +1456,7 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill }: Tra
         ) : (
           <Button
             label={editing ? 'Guardar cambios' : 'Guardar'}
-            loading={checkingDuplicate || create.isPending || update.isPending}
+            loading={checkingDuplicate || create.isPending || confirmImport.isPending || update.isPending}
             disabled={!canSubmit}
             onPress={onSubmit}
           />

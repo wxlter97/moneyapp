@@ -14,8 +14,17 @@ import { notifyError } from '@/lib/notifyError';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
 
+/** «Comida · Tarjeta», o «Tarjeta → Apartamento · Alquiler» si es una transferencia. */
+function destination(log: EmailImportLog, wallet: Wallet | undefined): string {
+  const transfer = log.suggested_transfer;
+  const parts = transfer
+    ? [`${wallet?.name ?? ''} → ${transfer.to_wallet_name}`, transfer.category_name]
+    : [log.suggested_category_name, wallet?.name];
+  return parts.filter(Boolean).join(' · ');
+}
+
 /** Las importaciones sin nada que revisar, para confirmarlas de un toque. Se guarda
- * lo que se ve: la categoría de cada fila viaja en el envío. */
+ * lo que se ve: el destino de cada fila viaja en el envío. */
 export function ReadyImportsCard({
   logs,
   wallets,
@@ -36,7 +45,11 @@ export function ReadyImportsCard({
   async function onConfirm() {
     try {
       const result = await confirm.mutateAsync(
-        chosen.map((l) => ({ id: l.id, category: l.suggested_category! })),
+        chosen.map((l) =>
+          l.suggested_transfer
+            ? { id: l.id, category: l.suggested_transfer.category, to_wallet: l.suggested_transfer.to_wallet }
+            : { id: l.id, category: l.suggested_category },
+        ),
       );
       haptics.success();
       onDone({ confirmed: result.confirmed.length, skipped: result.skipped.length });
@@ -90,8 +103,8 @@ export function ReadyImportsCard({
                 <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }} numberOfLines={1}>
                   {log.extracted_merchant}
                 </Text>
-                <Text className="text-text-muted text-xs" numberOfLines={1}>
-                  {[log.suggested_category_name, wallet?.name, log.extracted_date && formatShortDate(log.extracted_date)]
+                <Text className="text-text-muted text-xs" numberOfLines={2}>
+                  {[destination(log, wallet), log.extracted_date && formatShortDate(log.extracted_date)]
                     .filter(Boolean)
                     .join(' · ')}
                 </Text>

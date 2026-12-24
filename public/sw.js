@@ -148,16 +148,29 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
-// Al tocar el aviso: si ya hay una ventana de la app abierta, la enfoca en
-// vez de abrir una nueva.
+// A dónde lleva un aviso: el de un correo del banco, directo a confirmarlo o deshacerlo.
+function pathFor(data) {
+  if (data && data.type === 'import_failed') return '/imports?history=1';
+  if (data && ['email_import_pending', 'import_registered'].includes(data.type) && data.log_id) {
+    return `/import/${encodeURIComponent(data.log_id)}?workspace=${encodeURIComponent(data.workspace || '')}`;
+  }
+  return null;
+}
+
+// Al tocar el aviso: si ya hay una ventana de la app abierta, usa esa en vez de
+// abrir una nueva.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const path = pathFor(event.notification.data);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if ('focus' in client) return client.focus();
+        if (!('focus' in client)) continue;
+        if (!path || !('navigate' in client)) return client.focus();
+        // Si no se puede navegar (p. ej. la ventana es de otro worker), al menos se enfoca.
+        return client.focus().then((c) => c.navigate(path).catch(() => c));
       }
-      if (self.clients.openWindow) return self.clients.openWindow('/');
+      if (self.clients.openWindow) return self.clients.openWindow(path || '/');
       return undefined;
     }),
   );
