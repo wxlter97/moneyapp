@@ -48,6 +48,16 @@ const txn = (
   }) as Transaction;
 
 describe('summarizeByType', () => {
+  it('una transferencia con categoría es gasto, y un reembolso lo baja en vez de ser ingreso', () => {
+    const totals = summarizeByType([
+      { ...txn('1', 'transfer', '30.00', undefined, 'b'), category: 'c' },
+      txn('2', 'transfer', '99.00', undefined, 'b'),
+      { ...txn('3', 'expense', '80.00'), refunded_amount: '50.00' },
+      { ...txn('4', 'income', '50.00'), refund_of: '3' },
+    ]);
+    expect(totals).toEqual({ income: 0, expenses: 60, net: -60, savings: 0 });
+  });
+
   it('separa ingresos y gastos por txn.type y calcula el neto', () => {
     const totals = summarizeByType([
       txn('1', 'income', '3200.00'),

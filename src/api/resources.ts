@@ -25,6 +25,7 @@ import type {
   Category,
   CategoryBudget,
   CategoryBudgetInput,
+  CoverBudgetInput,
   CategoryInput,
   CategoryTrendsResponse,
   CheckoutResult,
@@ -545,6 +546,8 @@ export const categoryBudgets = {
   update: (id: string, input: Partial<CategoryBudgetInput>) =>
     api.patch<CategoryBudget>(`/category-budgets/${id}/`, input).then((r) => r.data),
   remove: (id: string) => api.delete(`/category-budgets/${id}/`).then(() => undefined),
+  cover: (input: CoverBudgetInput) =>
+    api.post<CategoryBudget[]>('/category-budgets/cover/', input).then((r) => r.data),
   /** Fija el monto de un período y lo propaga hacia adelante (ver tipo). */
   setForward: (input: SetForwardBudgetInput) =>
     api

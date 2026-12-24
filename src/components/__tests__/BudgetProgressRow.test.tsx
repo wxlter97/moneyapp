@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { router } from 'expo-router';
 
 import type { BudgetRow } from '@/api/types';
 import { BudgetProgressRow } from '@/components/BudgetProgressRow';
-import { formatMoney } from '@/lib/money';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -19,49 +20,53 @@ const row = (overrides: Partial<BudgetRow>): BudgetRow => ({
   ...overrides,
 });
 
-/** Texto del "spent" de la fila: el `Money` de gastado va antes que el de
- * presupuestado, así que cuando coinciden en cifra (ej. 6.00/6.00) es el
- * primer match. */
-function spentText(amount: number) {
-  return screen.getAllByText(formatMoney(amount, 'USD'))[0];
-}
+const period = { from: '2026-12-01', to: '2026-12-31' };
 
-// Regresión de la auditoría de producto (§3.2 / P0-3): la barra de
-// presupuesto se mostraba verde incluso al 100% exacto o sobregirada sin
-// presupuesto asignado, porque la condición de "sobregiro" era `spent >
-// budgeted` (excluye el empate) y exigía `budgeted > 0` (excluye "sin
-// presupuesto"). Ambos casos deben marcarse como sobregiro ahora.
-describe('BudgetProgressRow — estado de sobregiro', () => {
-  it('categoría bien encaminada (50%) no muestra alerta y el gastado va en gris', async () => {
-    await render(<BudgetProgressRow row={row({ budgeted: '10.00', spent: '5.00' })} />);
+describe('BudgetProgressRow', () => {
+  it('con margen dice cuánto queda, sin alerta', async () => {
+    await render(<BudgetProgressRow row={row({ budgeted: '10.00', spent: '4.00' })} />);
     expect(screen.queryByTestId('budget-row-alert')).toBeNull();
-    expect(spentText(5).props.className).toContain('text-text-muted');
+    expect(screen.getByText(/Quedan.*6\.00/)).toBeTruthy();
   });
 
-  it('"Servicios" al 100% exacto (6.00/6.00) se marca como sobregiro, no como sana', async () => {
+  it('al 100% justo dice «Completo», no es un problema', async () => {
+    await render(<BudgetProgressRow row={row({ budgeted: '225.00', spent: '225.00' })} />);
+    expect(screen.queryByTestId('budget-row-alert')).toBeNull();
+    expect(screen.getByText('Completo')).toBeTruthy();
+  });
+
+  it('excedida dice por cuánto y ofrece cubrirla', async () => {
     await render(
-      <BudgetProgressRow
-        row={row({ category_name: 'Servicios', budgeted: '6.00', spent: '6.00' })}
-      />,
+      <BudgetProgressRow row={row({ budgeted: '225.00', spent: '305.92' })} {...period} canCover />,
     );
     expect(screen.getByTestId('budget-row-alert')).toBeTruthy();
-    expect(spentText(6).props.className).toContain('text-expense');
+    expect(screen.getByText(/Te pasaste.*80\.92/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Cubrir: Categoría'));
+    expect(router.push).toHaveBeenCalledWith('/budget-cover?category=c1&period_start=2026-12-01');
   });
 
-  it('"Miscelánea" gastada sin presupuesto (120.38/0.00) se marca como sobregiro', async () => {
+  it('sin de dónde sacar no ofrece cubrir', async () => {
+    await render(<BudgetProgressRow row={row({ budgeted: '10.00', spent: '12.00' })} {...period} />);
+    expect(screen.queryByText('Cubrir')).toBeNull();
+  });
+
+  it('lo acumulado cuenta: no está excedida si alcanza', async () => {
     await render(
-      <BudgetProgressRow
-        row={row({ category_name: 'Miscelánea', budgeted: '0.00', spent: '120.38' })}
-      />,
+      <BudgetProgressRow row={row({ budgeted: '100.00', spent: '130.00', provision: '50.00' })} />,
     );
-    expect(screen.getByTestId('budget-row-alert')).toBeTruthy();
-    expect(spentText(120.38).props.className).toContain('text-expense');
-    expect(screen.getByText(/sin presupuesto/)).toBeTruthy();
+    expect(screen.getByText(/Quedan.*20\.00/)).toBeTruthy();
+    expect(screen.getByText(/incluye.*50\.00.*acumulados/)).toBeTruthy();
   });
 
-  it('categoría al 85% avisa "cerca del límite" (ámbar), sin tratarla como sobregiro', async () => {
+  it('sin presupuesto ofrece ponerle uno, sin alerta', async () => {
+    await render(<BudgetProgressRow row={row({ spent: '120.38' })} {...period} />);
+    expect(screen.queryByTestId('budget-row-alert')).toBeNull();
+    expect(screen.getByText('Sin presupuesto')).toBeTruthy();
+    expect(screen.getByText('Ponerle presupuesto')).toBeTruthy();
+  });
+
+  it('al 85% avisa que queda poco', async () => {
     await render(<BudgetProgressRow row={row({ budgeted: '100.00', spent: '85.00' })} />);
     expect(screen.getByTestId('budget-row-alert')).toBeTruthy();
-    expect(spentText(85).props.className).toContain('text-warning');
   });
 });

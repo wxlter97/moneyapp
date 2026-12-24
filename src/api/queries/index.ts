@@ -23,6 +23,7 @@ import type {
   Wallet,
   WalletPeriodSummary,
   CategoryBudgetInput,
+  CoverBudgetInput,
   CategoryInput,
   ConfirmEmailImportInput,
   ConfirmManyItem,
@@ -1408,6 +1409,14 @@ export function useSetForwardCategoryBudget() {
   const invalidate = useInvalidateWorkspace();
   return useMutation({
     mutationFn: (input: SetForwardBudgetInput) => res.categoryBudgets.setForward(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useCoverBudget() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({
+    mutationFn: (input: CoverBudgetInput) => res.categoryBudgets.cover(input),
     onSuccess: invalidate,
   });
 }

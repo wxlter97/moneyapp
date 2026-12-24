@@ -185,10 +185,9 @@ export function summaryWithUnsent(
     } else if (t.savings_flow) {
       month.savings = plus(month.savings, t.savings_flow === 'in' ? amount : -amount);
     } else {
-      if (t.type === 'expense') {
-        month.expenses = plus(month.expenses, amount);
-        month.net = plus(month.net, -amount);
-      }
+      if (t.type === 'transfer' && !t.category) continue;
+      month.expenses = plus(month.expenses, amount);
+      month.net = plus(month.net, -amount);
       if (!t.category) continue;
       const known = top.some((r) => r.category === t.category);
       if (known) {
@@ -219,10 +218,17 @@ export function budgetWithUnsent(data: BudgetReport, unsent: Unsent | null): Bud
   };
   let changed = false;
   for (const t of unsent.transactions) {
-    if (t.type === 'income' || !t.category || !t.counts_toward_budget) continue;
+    if (t.type === 'income' || !t.category) continue;
     if (t.date < data.period_start || t.date > data.period_end) continue;
     const category = unsent.categories.get(t.category);
     const converted = toBase(toNumber(t.amount), t.currency, unsent);
+    if (!t.counts_toward_budget) {
+      if (converted != null && !t.savings_flow) {
+        changed = true;
+        result.off_budget = plus(result.off_budget, converted);
+      }
+      continue;
+    }
     if (converted == null || !category) continue;
     const amount = category.is_savings && t.savings_flow === 'out' ? -converted : converted;
     changed = true;
@@ -258,6 +264,7 @@ export function budgetWithUnsent(data: BudgetReport, unsent: Unsent | null): Bud
         group_name: unsent.categories.get(groupId)?.name ?? 'Sin grupo',
         is_savings: category.is_savings,
         budgeted: '0.00',
+        provision: '0.00',
         spent: '0.00',
         remaining: '0.00',
         rows: [],
@@ -333,7 +340,7 @@ export function totalsWithUnsent(
       if (r.currency !== t.currency) return r;
       if (t.type === 'income') return { ...r, income: plus(r.income, amount) };
       if (t.savings_flow) return { ...r, savings: plus(r.savings, t.savings_flow === 'in' ? amount : -amount) };
-      return t.type === 'expense' ? { ...r, expenses: plus(r.expenses, amount) } : r;
+      return t.type === 'expense' || t.category ? { ...r, expenses: plus(r.expenses, amount) } : r;
     });
   }
   return result;

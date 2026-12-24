@@ -286,7 +286,7 @@ function ResumenTab({ currency }: { currency: string }) {
     return <ErrorState error={summary.error} onRetry={summary.refetch} />;
 
   const budgetTotals = budget.data?.totals;
-  const budgeted = toNumber(budgetTotals?.budgeted);
+  const budgeted = toNumber(budgetTotals?.budgeted) + toNumber(budgetTotals?.provision);
   const remaining = toNumber(budgetTotals?.remaining);
   const overBudget = remaining < 0;
   const hasBudget = (budget.data?.rows.some((r) => !r.is_savings) ?? false);
@@ -392,8 +392,14 @@ function ResumenTab({ currency }: { currency: string }) {
                   className="text-lg font-bold"
                 />
                 <Text className="text-text-muted text-[11px]" numberOfLines={1}>
-                  {overBudget ? 'excedido' : 'restante'} de{' '}
-                  <Money value={budgeted} currency={currency} tone="muted" className="text-[11px]" />
+                  {overBudget ? (
+                    'te pasaste'
+                  ) : (
+                    <>
+                      libres de{' '}
+                      <Money value={budgeted} currency={currency} tone="muted" className="text-[11px]" />
+                    </>
+                  )}
                 </Text>
               </>
             )}

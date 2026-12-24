@@ -501,6 +501,8 @@ export interface Transaction {
   /** De sólo lectura: hay una transacción de ingreso real que lo reembolsa
    * (ver `transactions.registerRefund` / `refund_transaction_id`). */
   is_refunded: boolean;
+  /** Cuánto devolvieron de este gasto: los totales cuentan `amount - refunded_amount`. */
+  refunded_amount?: Money;
   /** Sólo poblado en la transacción de ingreso que reembolsa a otra -- el id
    * del gasto original. */
   refund_of: UUID | null;
@@ -1123,9 +1125,26 @@ export interface BudgetGroup {
   group_name: string;
   is_savings: boolean;
   budgeted: Money;
+  provision: Money;
   spent: Money;
   remaining: Money;
   rows: BudgetRow[];
+}
+
+export interface BudgetTotals {
+  budgeted: Money;
+  /** Lo acumulado de períodos anteriores; `remaining` ya lo incluye. */
+  provision: Money;
+  spent: Money;
+  remaining: Money;
+}
+
+/** Pasa presupuesto de una categoría a otra, sólo en el período. */
+export interface CoverBudgetInput {
+  from_category: UUID;
+  to_category: UUID;
+  amount: Money;
+  period_start: ISODate;
 }
 
 export interface BudgetReport {
@@ -1135,8 +1154,10 @@ export interface BudgetReport {
   rows: BudgetRow[];
   groups: BudgetGroup[];
   /** Sólo gasto; las metas de ahorro van en `savings`. */
-  totals: { budgeted: Money; spent: Money; remaining: Money };
-  savings: { budgeted: Money; spent: Money; remaining: Money };
+  totals: BudgetTotals;
+  savings: BudgetTotals;
+  /** Gastado en el período pero marcado «fuera de presupuesto». */
+  off_budget: Money;
 }
 
 // ---------------------------------------------------------------------------

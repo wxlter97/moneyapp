@@ -1,4 +1,4 @@
-import { Pressable, View, type ColorValue, type PressableProps } from 'react-native';
+import { Platform, Pressable, View, type ColorValue, type PressableProps } from 'react-native';
 
 import { haptics } from '@/lib/haptics';
 import { Icon, type IconName } from './Icon';
@@ -48,6 +48,8 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       hitSlop={hitSlop}
+      // En web `hitSlop` no hace nada: relleno que no corre lo de al lado.
+      style={Platform.OS === 'web' ? { padding: hitSlop, margin: -hitSlop } : undefined}
       className={pressed}
       onPress={(e) => {
         if (disabled) return;

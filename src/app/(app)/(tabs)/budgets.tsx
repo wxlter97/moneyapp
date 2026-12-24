@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useBudgetReport, useSavingsPlan } from '@/api/queries';
-import type { BudgetGroup, ISODate } from '@/api/types';
+import type { BudgetGroup, BudgetRow, ISODate } from '@/api/types';
 import { BudgetProgressRow } from '@/components/BudgetProgressRow';
 import { PeriodSwitcher } from '@/components/PeriodSwitcher';
 import { SavingsGoalsCard } from '@/components/SavingsGoalsCard';
@@ -14,7 +14,15 @@ import { Money } from '@/components/ui/Money';
 import { usePullRefresh } from '@/components/ui/PullRefresh';
 import { Icon } from '@/components/ui/Icon';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
-import { remainingTone } from '@/lib/budgetState';
+import {
+  budgetLimit,
+  coverSources,
+  periodPace,
+  remainingTone,
+  sortByUrgency,
+  sortGroups,
+  type PeriodPace,
+} from '@/lib/budgetState';
 import { todayISO } from '@/lib/date';
 import { plansToShow } from '@/lib/goalPlan';
 import { periodStart } from '@/lib/periods';
@@ -53,14 +61,20 @@ export default function BudgetScreen() {
   const budget = useBudgetReport(start);
 
   // El ahorro va en su propia tarjeta: ahí el monto es una meta, no un límite.
-  const spendingGroups = (budget.data?.groups ?? []).filter((g) => !g.is_savings);
+  const spendingGroups = sortGroups((budget.data?.groups ?? []).filter((g) => !g.is_savings));
   const savingsRows = (budget.data?.rows ?? []).filter((r) => r.is_savings);
   // El plan de las metas es del mes en curso: en otro período no aplica.
   const plansQ = useSavingsPlan();
   const isCurrent = start === periodStart(todayISO(), budgetPeriod, weekStart);
   const plans = isCurrent ? plansToShow(plansQ.data) : [];
   const totals = budget.data?.totals;
-  const budgeted = toNumber(totals?.budgeted);
+  // Con lo acumulado: es lo que de verdad se puede gastar.
+  const provision = toNumber(totals?.provision);
+  const budgeted = toNumber(totals?.budgeted) + provision;
+  const offBudget = toNumber(budget.data?.off_budget);
+  const pace = budget.data
+    ? periodPace(budget.data.period_start, budget.data.period_end, todayISO())
+    : null;
   const spent = toNumber(totals?.spent);
   const remaining = toNumber(totals?.remaining);
   const over = remaining < 0;
@@ -153,7 +167,10 @@ export default function BudgetScreen() {
             {spendingGroups.length > 0 ? (
               <>
                 <View className="py-1">
-                  <BudgetMeter spent={spent} budgeted={budgeted} currency={currency} size="lg" showTicks />
+                  <BudgetMeter spent={spent} budgeted={budgeted} currency={currency} size="lg" showTicks pace={pace?.ratio} />
+                  {pace && budgeted > 0 ? (
+                    <PaceNote pace={pace} spent={spent} budgeted={budgeted} currency={currency} />
+                  ) : null}
                 </View>
 
                 <Card title="Total del período">
@@ -168,6 +185,18 @@ export default function BudgetScreen() {
                       <Money animate value={remaining} currency={currency} signed tone={remainingTone(remaining)} />
                     </Labeled>
                   </View>
+                  {provision > 0 ? (
+                    <Text className="text-text-muted mt-3 text-xs">
+                      Incluye <Money value={provision} currency={currency} tone="muted" className="text-xs" /> que
+                      te sobraron de períodos anteriores.
+                    </Text>
+                  ) : null}
+                  {offBudget > 0 ? (
+                    <Text className="text-text-muted mt-3 text-xs">
+                      Aparte gastaste <Money value={offBudget} currency={currency} tone="muted" className="text-xs" /> fuera
+                      del presupuesto.
+                    </Text>
+                  ) : null}
                 </Card>
               </>
             ) : null}
@@ -194,6 +223,8 @@ export default function BudgetScreen() {
                     currency={currency}
                     from={budget.data!.period_start}
                     to={budget.data!.period_end}
+                    pace={pace?.ratio}
+                    allRows={budget.data!.rows}
                   />
                 </View>
               ))}
@@ -205,25 +236,59 @@ export default function BudgetScreen() {
   );
 }
 
+/** Traduce la marca de «hoy» de la barra: cuánto sería lo parejo a esta altura. */
+function PaceNote({
+  pace,
+  spent,
+  budgeted,
+  currency,
+}: {
+  pace: PeriodPace;
+  spent: number;
+  budgeted: number;
+  currency: string;
+}) {
+  const even = budgeted * pace.ratio;
+  // Con 5% de aire: una diferencia chica no es ir rápido.
+  const ahead = spent > even * 1.05;
+  return (
+    <Text className="text-text-muted mt-2 text-xs">
+      Hoy es el día {pace.day} de {pace.days}: gastando parejo irías por{' '}
+      <Money value={even} currency={currency} tone="muted" className="text-xs" />.{' '}
+      {ahead ? 'Vas más rápido que eso.' : 'Vas bien.'}
+    </Text>
+  );
+}
+
 function GroupCard({
   group,
   currency,
   from,
   to,
+  pace,
+  allRows,
 }: {
   group: BudgetGroup;
   currency: string;
   from: ISODate;
   to: ISODate;
+  pace?: number;
+  allRows: BudgetRow[];
 }) {
+  const [showIdle, setShowIdle] = useState(false);
   const spent = toNumber(group.spent);
-  const budgeted = toNumber(group.budgeted);
+  const budgeted = budgetLimit(group);
+  // Lo que no tuvo gastos no pide atención: plegado, salvo que sea todo el grupo.
+  const active = sortByUrgency(group.rows.filter((r) => toNumber(r.spent) !== 0));
+  const idle = group.rows.filter((r) => toNumber(r.spent) === 0);
+  const visible = active.length === 0 || showIdle ? [...active, ...idle] : active;
   const remaining = toNumber(group.remaining);
   // Antes entraba con un fundido escalonado (`Card animated index={i}`) --
   // Presupuesto es una pestaña, se revisita todo el tiempo, así que el goteo
   // se repetía en cada visita en vez de verse una sola vez.
   const colors = useColors();
-  const over = remaining < 0;
+  const noBudget = budgeted <= 0 && spent > 0;
+  const over = remaining < 0 && !noBudget;
   return (
     <Card title={group.group_name}>
       <View className="mb-3 gap-1">
@@ -235,6 +300,11 @@ function GroupCard({
         {/* Rojo + ícono si el grupo se pasó, verde si queda margen: el
             estado se lee en el texto ("Te pasaste"/"Disponible"), no sólo
             en el color del número. */}
+        {noBudget ? (
+          <Text className="text-text-muted text-xs" testID="group-remaining">
+            Sin presupuesto
+          </Text>
+        ) : (
         <View className="flex-row items-center gap-1" testID="group-remaining">
           <Icon
             name={over ? 'alert' : 'check'}
@@ -254,13 +324,34 @@ function GroupCard({
             />
           </Text>
         </View>
+        )}
       </View>
-      {group.rows.map((row, i) => (
+      {visible.map((row, i) => (
         <View key={row.category}>
           {i > 0 ? <View className="h-px bg-border/30" /> : null}
-          <BudgetProgressRow row={row} currency={currency} from={from} to={to} />
+          <BudgetProgressRow
+            row={row}
+            currency={currency}
+            from={from}
+            to={to}
+            pace={pace}
+            canCover={coverSources(allRows, row.category).length > 0}
+          />
         </View>
       ))}
+      {active.length > 0 && idle.length > 0 ? (
+        <Pressable
+          onPress={() => setShowIdle((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showIdle }}
+          className="min-h-[44px] flex-row items-center justify-between border-t border-border/30 active:opacity-60"
+        >
+          <Text className="text-text-muted text-xs">
+            {showIdle ? 'Ocultar las que no tienen gastos' : `${idle.length} sin gastos`}
+          </Text>
+          <Icon name={showIdle ? 'chevron-up' : 'chevron-down'} size={14} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
     </Card>
   );
 }
