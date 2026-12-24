@@ -26,6 +26,9 @@ import type {
   CategoryBudget,
   CategoryBudgetInput,
   CoverBudgetInput,
+  DebtPlan,
+  FixedCosts,
+  PeriodReview,
   CategoryInput,
   CategoryTrendsResponse,
   CheckoutResult,
@@ -557,6 +560,9 @@ export const categoryBudgets = {
 
 // --- recurrentes -------------------------------------------------------
 export const recurringExpenses = {
+  /** Suma (o quita) al presupuesto lo que toca apartar por período. */
+  reserve: (id: string, enabled: boolean) =>
+    api.post<RecurringExpense>(`/recurring-expenses/${id}/reserve/`, { enabled }).then((r) => r.data),
   list: () => fetchAll<RecurringExpense>('/recurring-expenses/'),
   get: (id: string) =>
     api.get<RecurringExpense>(`/recurring-expenses/${id}/`).then((r) => r.data),
@@ -808,6 +814,14 @@ export const reports = {
 
   /** Con cuánto cierra el mes y cuánto se puede gastar por día. */
   forecast: () => api.get<MonthForecast>('/reports/forecast/').then((r) => r.data),
+
+  periodReview: (period_start?: string) =>
+    api
+      .get<PeriodReview>('/reports/period-review/', { params: { period_start } })
+      .then((r) => r.data),
+  fixedCosts: () => api.get<FixedCosts>('/reports/fixed-costs/').then((r) => r.data),
+  debtPlan: (extra: string) =>
+    api.get<DebtPlan>('/reports/debt-plan/', { params: { extra } }).then((r) => r.data),
 
   /** Cuánto apartar este mes para cada meta de ahorro. */
   savingsPlan: () => api.get<SavingsPlan[]>('/reports/savings-plan/').then((r) => r.data),

@@ -147,6 +147,18 @@ export function actionsForNotification(
         });
       }
       break;
+    case 'price_increase':
+      actions.push({ kind: 'route', label: 'Ver pagos fijos', href: '/fixed-costs' });
+      break;
+    case 'period_review': {
+      const period_start = str(data.period_start);
+      actions.push({
+        kind: 'route',
+        label: 'Cerrar el período',
+        href: period_start ? withQuery('/period-review', { period_start }) : '/period-review',
+      });
+      break;
+    }
     case 'weekly_summary':
       actions.push({ kind: 'route', label: 'Ver resumen', href: '/dashboard' });
       break;

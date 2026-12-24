@@ -223,6 +223,18 @@ export default function AppLayout() {
           options={{ presentation: 'modal', headerShown: false }}
         />
         <Stack.Screen
+          name="period-review"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="fixed-costs"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="debt-plan"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
           name="budget-cover"
           options={{ presentation: 'modal', headerShown: false }}
         />

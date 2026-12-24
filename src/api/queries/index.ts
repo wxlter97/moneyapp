@@ -1693,6 +1693,43 @@ export function useCanAfford(amount: string, category?: string) {
   });
 }
 
+export function usePeriodReview(periodStart?: ISODate, enabled = true) {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportPeriodReview(periodStart),
+    queryFn: () => res.reports.periodReview(periodStart),
+    enabled: !!ws && enabled,
+  });
+}
+
+export function useFixedCosts() {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportFixedCosts(),
+    queryFn: res.reports.fixedCosts,
+    enabled: !!ws,
+  });
+}
+
+export function useDebtPlan(extra: string) {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportDebtPlan(extra),
+    queryFn: () => res.reports.debtPlan(extra),
+    enabled: !!ws,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useSetReserve() {
+  const invalidate = useInvalidateWorkspace();
+  return useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      res.recurringExpenses.reserve(id, enabled),
+    onSuccess: invalidate,
+  });
+}
+
 export function useMonthForecast() {
   const ws = useActiveWs();
   return useQuery({

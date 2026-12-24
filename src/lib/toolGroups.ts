@@ -134,13 +134,31 @@ export const TOOL_GROUPS: ToolGroup[] = [
     id: 'analysis',
     icon: 'trending',
     label: 'Análisis',
-    hint: 'Patrimonio, tendencias, tarjetas',
+    hint: 'Cierre, pagos fijos, deudas y tendencias',
     tools: [
       {
         icon: 'calculator',
         label: '¿Me alcanza?',
         hint: 'Cómo queda tu presupuesto si hacés esta compra',
         onPress: () => router.push('/can-afford'),
+      },
+      {
+        icon: 'calendar',
+        label: 'Cierre de período',
+        hint: 'Qué pasó, qué sobró y qué presupuesto poner ahora',
+        onPress: () => router.push('/period-review'),
+      },
+      {
+        icon: 'repeat',
+        label: 'Pagos fijos',
+        hint: 'Suscripciones y gastos anuales: cuánto suman y qué subió',
+        onPress: () => router.push('/fixed-costs'),
+      },
+      {
+        icon: 'card',
+        label: 'Plan de deudas',
+        hint: 'Cuál pagar primero y cuánto ahorrás en intereses',
+        onPress: () => router.push('/debt-plan'),
       },
       {
         icon: 'trending',

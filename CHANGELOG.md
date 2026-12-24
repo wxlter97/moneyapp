@@ -8,6 +8,14 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.26.0] - 2026-12-24
+
+### Agregado
+- Cierre de período (Herramientas → Análisis): cuánto entró y gastaste, dónde te pasaste, qué sobró para pasarlo a ahorro, y un presupuesto sugerido por categoría que aplicás con un toque. Aparece en Inicio la primera semana del mes.
+- Pagos fijos: cuánto suman tus recurrentes al mes y al año, con aviso cuando uno sube de precio.
+- Gastos anuales: «Apartar» suma cada mes una parte al presupuesto de su categoría, para que el seguro o la matrícula no caigan de golpe.
+- Plan de deudas: cuál pagar primero, cuándo terminás y cuánto ahorrás en intereses según lo que puedas poner de más.
+
 ## [1.25.0] - 2026-12-24
 
 ### Agregado
