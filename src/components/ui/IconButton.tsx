@@ -36,6 +36,11 @@ export function IconButton({
   ...rest
 }: IconButtonProps) {
   const hitSlop = Math.max(0, Math.ceil((MIN_TOUCH_TARGET - size) / 2));
+  // `active:` va en el Pressable: en nativo, NativeWind convierte en otro botón al
+  // `View` que lo lleve, y ese se queda con el toque sin hacer nada.
+  const classes = className.split(/\s+/);
+  const pressed = classes.filter((c) => c.startsWith('active:')).join(' ');
+  const visual = classes.filter((c) => !c.startsWith('active:')).join(' ');
 
   return (
     <Pressable
@@ -43,6 +48,7 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       hitSlop={hitSlop}
+      className={pressed}
       onPress={(e) => {
         if (disabled) return;
         haptics.tap();
@@ -51,7 +57,7 @@ export function IconButton({
       {...rest}
     >
       <View
-        className={`items-center justify-center ${className} ${disabled ? 'opacity-50' : ''}`}
+        className={`items-center justify-center ${visual} ${disabled ? 'opacity-50' : ''}`}
         style={{ width: size, height: size }}
       >
         <Icon name={icon} size={iconSize ?? Math.round(size * 0.45)} color={color} />
