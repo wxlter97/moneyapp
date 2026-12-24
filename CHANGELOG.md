@@ -21,6 +21,7 @@ La versión visible en la app está en Ajustes → Acerca de.
 
 ### Corregido
 - Un pago en otra moneda se registraba con el mismo número en la moneda de la cartera. Ahora queda en Importaciones para poner el monto.
+- Tocar un aviso con la app cerrada la abría sin ir a lo que avisaba.
 - Los gastos del atajo por revisar ya no dependen de la importación por correo.
 
 ## [1.22.0] - 2026-12-23

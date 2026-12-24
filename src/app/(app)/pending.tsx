@@ -98,7 +98,9 @@ function PendingCard({ item }: { item: OutboxItem }) {
           </View>
         </View>
       ) : (
-        <Button label="Descartar" variant="ghost" onPress={() => setConfirming(true)} />
+        <View className="mt-3">
+          <Button label="Descartar" variant="ghost" onPress={() => setConfirming(true)} />
+        </View>
       )}
     </Card>
   );

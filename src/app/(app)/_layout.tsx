@@ -46,6 +46,19 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <View className="flex-1 items-center justify-center bg-bg px-8 gap-4">{children}</View>;
 }
 
+/** Tocar un aviso salta al workspace y a la pantalla correspondiente. Se monta junto al
+ * `Stack`: antes no hay a dónde navegar, y el toque que abre la app se perdía. */
+function NotificationTaps() {
+  const setActiveId = useWorkspaceStore((s) => s.setActiveId);
+  useEffect(() => {
+    return addNotificationTapListener((data) => {
+      if (typeof data.workspace === 'string') setActiveId(data.workspace);
+      router.push(routeForNotification(data));
+    });
+  }, [setActiveId]);
+  return null;
+}
+
 export default function AppLayout() {
   const colors = useColors();
   const status = useAuthStore((s) => s.status);
@@ -55,7 +68,6 @@ export default function AppLayout() {
   const wsHydrated = useWorkspaceStore((s) => s.hydrated);
   const activeId = useWorkspaceStore((s) => s.activeId);
   const setWorkspaces = useWorkspaceStore((s) => s.setWorkspaces);
-  const setActiveId = useWorkspaceStore((s) => s.setActiveId);
   const securityHydrated = useSecurityStore((s) => s.hydrated);
 
   const enabled = status === 'authenticated';
@@ -92,15 +104,6 @@ export default function AppLayout() {
       .then((device) => (device ? registerDevice(device) : undefined))
       .catch(() => {});
   }, [status, pushEnabled, pushPrefHydrated]);
-
-  // Tocar un push (recurrente/cuota/presupuesto) salta al workspace y a la
-  // pantalla correspondiente, en vez de simplemente abrir la app.
-  useEffect(() => {
-    return addNotificationTapListener((data) => {
-      if (typeof data.workspace === 'string') setActiveId(data.workspace);
-      router.push(routeForNotification(data));
-    });
-  }, [setActiveId]);
 
   // Cuenta nueva (ver `User.onboarding_completed`, default `false` sólo para
   // las que se crean desde acá en más -- las de antes ya nacen en `true`):
@@ -192,6 +195,7 @@ export default function AppLayout() {
     <AppLockGate>
       <WidgetSync />
       <OutboxSync />
+      <NotificationTaps />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
