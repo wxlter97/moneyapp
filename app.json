@@ -2,7 +2,7 @@
   "expo": {
     "name": "porksupuesto",
     "slug": "budget",
-    "version": "1.20.0",
+    "version": "1.21.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "budget",
@@ -68,6 +68,25 @@
         "expo-audio",
         {
           "microphonePermission": "porksupuesto usa el micrófono para dictar una transacción."
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "Resumen",
+              "displayName": "Resumen",
+              "description": "Lo que te queda del presupuesto.",
+              "ios": { "supportedFamilies": ["systemSmall", "systemMedium", "accessoryRectangular"] }
+            },
+            {
+              "name": "Registrar",
+              "displayName": "Registrar gasto",
+              "description": "Abre la app lista para anotar un gasto.",
+              "ios": { "supportedFamilies": ["systemSmall", "accessoryCircular"] }
+            }
+          ]
         }
       ]
     ],

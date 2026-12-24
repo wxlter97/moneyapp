@@ -8,6 +8,11 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.21.0] - 2026-12-24
+
+### Agregado
+- Widgets para el iPhone: «Resumen» (lo que queda del presupuesto, también en la pantalla de bloqueo) y «Registrar gasto». Se actualizan al abrir la app y respetan «Ocultar montos».
+
 ## [1.20.0] - 2026-12-23
 
 ### Cambiado

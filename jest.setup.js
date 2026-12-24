@@ -12,6 +12,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
+// expo-widgets: sin módulo nativo en jest.
+jest.mock('expo-widgets', () => ({
+  createWidget: () => ({ updateSnapshot: jest.fn(), updateTimeline: jest.fn() }),
+}));
+
 // expo-audio: el módulo nativo real revienta bajo jest ("Cannot read
 // properties of undefined (reading 'prototype')" al registrar el shared
 // object). Mock mínimo -- los componentes que graban de verdad (ver

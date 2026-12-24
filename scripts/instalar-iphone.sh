@@ -25,6 +25,7 @@ set -- $(node -e '
 TEAM=$(security find-certificate -p -c "Apple Development" | openssl x509 -noout -subject -nameopt multiline | awk '/organizationalUnitName/{print $3}')
 [ -n "$TEAM" ] || { echo "Falta el certificado: Xcode > Settings > Accounts > Manage Certificates."; exit 1; }
 
+export APPLE_TEAM_ID="$TEAM"
 npx expo prebuild --platform ios --clean
 
 # Release: el código va dentro de la app, así que abre sin la Mac.
