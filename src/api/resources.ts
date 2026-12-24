@@ -27,6 +27,8 @@ import type {
   CategoryBudgetInput,
   CoverBudgetInput,
   DebtPlan,
+  EmergencyFund,
+  YearReview,
   FixedCosts,
   PeriodReview,
   CategoryInput,
@@ -819,6 +821,9 @@ export const reports = {
     api
       .get<PeriodReview>('/reports/period-review/', { params: { period_start } })
       .then((r) => r.data),
+  emergencyFund: () => api.get<EmergencyFund>('/reports/emergency-fund/').then((r) => r.data),
+  yearReview: (year: number) =>
+    api.get<YearReview>('/reports/year-review/', { params: { year } }).then((r) => r.data),
   fixedCosts: () => api.get<FixedCosts>('/reports/fixed-costs/').then((r) => r.data),
   debtPlan: (extra: string) =>
     api.get<DebtPlan>('/reports/debt-plan/', { params: { extra } }).then((r) => r.data),

@@ -93,7 +93,7 @@ export function Money({
     <Text
       className={`${color} ${className}`}
       style={[fontFamily ? { fontFamily } : null, hero ? { letterSpacing: -1.2 } : null, style]}
-      accessibilityLabel={masked ? 'Monto oculto' : hideCurrency ? formatSigned(rawN, currency) : undefined}
+      accessibilityLabel={masked ? 'Monto oculto' : hideCurrency ? (signed ? formatSigned : formatMoney)(rawN, currency) : undefined}
       {...rest}
     >
       {text}

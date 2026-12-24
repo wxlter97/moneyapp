@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
@@ -9,10 +10,13 @@ import { SignOutButton } from '@/components/SignOutButton';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
+import { SearchField } from '@/components/ui/SearchField';
 import { Segmented } from '@/components/ui/Segmented';
-import { useHasFeature } from '@/api/queries';
+import { ToolGrid } from '@/components/ToolGrid';
+import { useHasFeature, useMyPlan } from '@/api/queries';
+import { EmptyState } from '@/components/ui/states';
 import { haptics } from '@/lib/haptics';
-import { TOOL_GROUPS } from '@/lib/toolGroups';
+import { searchTools, TOOL_GROUPS } from '@/lib/toolGroups';
 import { useColors } from '@/theme';
 import { ACCENTS, resolveAccent } from '@/theme/accents';
 import { fonts } from '@/theme/typography';
@@ -71,6 +75,10 @@ function AccentOption({
 export default function ToolsScreen() {
   const colors = useColors();
   const canInstallments = useHasFeature('installments');
+  const [query, setQuery] = useState('');
+  const planFeatures = useMyPlan().data?.plan?.features;
+  const searching = query.trim().length > 0;
+  const found = searchTools(query, (key) => !planFeatures || Boolean(planFeatures[key]));
   const version = Constants.expoConfig?.version ?? '—';
   const themePref = useThemeStore((s) => s.pref);
   const setThemePref = useThemeStore((s) => s.setPref);
@@ -85,94 +93,107 @@ export default function ToolsScreen() {
   return (
     <View className="flex-1 bg-bg">
       <SectionHeader title="Herramientas" />
-      <ScrollView contentContainerClassName="px-4 pt-4 pb-32 self-center w-full max-w-[560px] gap-4">
-        <InstallAppCard />
+      <ScrollView contentContainerClassName="px-4 pt-4 pb-32 self-center w-full max-w-[560px] gap-4"
+        keyboardShouldPersistTaps="handled"
+      >
+        <SearchField value={query} onChange={setQuery} placeholder="Buscar una herramienta" />
+        {searching ? (
+          found.length > 0 ? (
+            <ToolGrid tools={found} />
+          ) : (
+            <EmptyState title="Nada con ese nombre" hint="Probá con otra palabra: deudas, exportar, tarjetas…" />
+          )
+        ) : (
+          <>
+            <InstallAppCard />
 
-        {/* Se usa seguido y estaba a 3 toques (Organización → Compras a plazo). */}
-        {canInstallments !== false ? (
-          <Pressable
-            onPress={() => {
-              haptics.tap();
-              router.push('/installments');
-            }}
-            accessibilityRole="button"
-            className="flex-row items-center gap-3 rounded-3xl bg-surface-2 p-3 active:opacity-60"
-          >
-            <Icon name="receipt" size={20} color={colors.text} />
-            <View className="flex-1">
-              <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
-                Compras a plazo
-              </Text>
-              <Text className="text-text-muted text-xs">Tus pagos en cuotas</Text>
-            </View>
-            <Icon name="chevron-right" size={16} color={colors.textMuted} />
-          </Pressable>
-        ) : null}
+            {/* Se usa seguido y estaba a 3 toques (Organización → Compras a plazo). */}
+            {canInstallments !== false ? (
+              <Pressable
+                onPress={() => {
+                  haptics.tap();
+                  router.push('/installments');
+                }}
+                accessibilityRole="button"
+                className="flex-row items-center gap-3 rounded-3xl bg-surface-2 p-3 active:opacity-60"
+              >
+                <Icon name="receipt" size={20} color={colors.text} />
+                <View className="flex-1">
+                  <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
+                    Compras a plazo
+                  </Text>
+                  <Text className="text-text-muted text-xs">Tus pagos en cuotas</Text>
+                </View>
+                <Icon name="chevron-right" size={16} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
 
-        <Card title="Gestión">
-          {/* Antes cada tile entraba con un fundido escalonado (`FadeInView
-              index={i}`) -- Herramientas es una pestaña, se revisita todo el
-              tiempo, así que el "goteo" se repetía en cada visita en vez de
-              verse una sola vez. Se muestran directo. */}
-          <View className="-my-1 flex-row flex-wrap">
-            {TOOL_GROUPS.map((group) => (
-              <View key={group.id} className="w-1/2 p-1">
-                <Pressable
-                  onPress={() => {
-                    haptics.tap();
-                    router.push(`/tools/${group.id}`);
-                  }}
-                  accessibilityRole="button"
-                  className="rounded-3xl bg-surface-2 p-3 active:opacity-60"
-                >
-                  <Icon name={group.icon} size={20} color={colors.text} />
-                  <Text
-                    className="text-text mt-2.5 text-sm"
-                    style={{ fontFamily: fonts.semibold }}
-                  >
-                    {group.label}
-                  </Text>
-                  <Text className="text-text-muted mt-0.5 text-xs" numberOfLines={2}>
-                    {group.hint}
-                  </Text>
-                </Pressable>
+            <Card title="Gestión">
+              {/* Antes cada tile entraba con un fundido escalonado (`FadeInView
+                  index={i}`) -- Herramientas es una pestaña, se revisita todo el
+                  tiempo, así que el "goteo" se repetía en cada visita en vez de
+                  verse una sola vez. Se muestran directo. */}
+              <View className="-my-1 flex-row flex-wrap">
+                {TOOL_GROUPS.map((group) => (
+                  <View key={group.id} className="w-1/2 p-1">
+                    <Pressable
+                      onPress={() => {
+                        haptics.tap();
+                        router.push(`/tools/${group.id}`);
+                      }}
+                      accessibilityRole="button"
+                      className="rounded-3xl bg-surface-2 p-3 active:opacity-60"
+                    >
+                      <Icon name={group.icon} size={20} color={colors.text} />
+                      <Text
+                        className="text-text mt-2.5 text-sm"
+                        style={{ fontFamily: fonts.semibold }}
+                      >
+                        {group.label}
+                      </Text>
+                      <Text className="text-text-muted mt-0.5 text-xs" numberOfLines={2}>
+                        {group.hint}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-        </Card>
+            </Card>
 
-        <Card title="Apariencia">
-          <Segmented value={themePref} onChange={setThemePref} options={THEME_OPTIONS} />
+            <Card title="Apariencia">
+              <Segmented value={themePref} onChange={setThemePref} options={THEME_OPTIONS} />
 
-          <Text className="text-text-muted mb-1 mt-4 text-xs">Acento</Text>
-          <View className="-mb-2 flex-row flex-wrap">
-            {ACCENTS.map((accent) => (
-              <AccentOption
-                key={accent.id}
-                swatchColor={accent[scheme].primary}
-                label={accent.label}
-                active={accent.id === accentId}
-                onPress={() => setAccent(accent.id)}
-              />
-            ))}
-            <AccentOption
-              swatchColor={customSwatch}
-              label="Personalizado"
-              active={accentId === 'custom'}
-              onPress={() => setAccent('custom')}
-            />
-          </View>
+              <Text className="text-text-muted mb-1 mt-4 text-xs">Acento</Text>
+              <View className="-mb-2 flex-row flex-wrap">
+                {ACCENTS.map((accent) => (
+                  <AccentOption
+                    key={accent.id}
+                    swatchColor={accent[scheme].primary}
+                    label={accent.label}
+                    active={accent.id === accentId}
+                    onPress={() => setAccent(accent.id)}
+                  />
+                ))}
+                <AccentOption
+                  swatchColor={customSwatch}
+                  label="Personalizado"
+                  active={accentId === 'custom'}
+                  onPress={() => setAccent('custom')}
+                />
+              </View>
 
-          {accentId === 'custom' ? (
-            <View className="mt-3">
-              <AccentColorPicker hex={customHex} onChange={setCustomHex} />
-            </View>
-          ) : null}
-        </Card>
+              {accentId === 'custom' ? (
+                <View className="mt-3">
+                  <AccentColorPicker hex={customHex} onChange={setCustomHex} />
+                </View>
+              ) : null}
+            </Card>
 
-        <SignOutButton />
+            <SignOutButton />
 
-        <Text className="text-text-muted self-center text-xs">Versión {version}</Text>
+            <Text className="text-text-muted self-center text-xs">Versión {version}</Text>
+          </>
+        )}
       </ScrollView>
     </View>
   );

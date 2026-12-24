@@ -25,7 +25,10 @@ export function SearchField({ value, onChange, placeholder = 'Buscar' }: SearchF
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"
-        className="text-text flex-1 text-sm"
+        // Sin `text-sm`: en iOS su interlineado baja lo escrito respecto al ícono.
+        className="text-text flex-1 text-[14px]"
+        // Web: sin el recuadro del navegador dentro de la píldora.
+        style={{ outlineStyle: 'none', outlineWidth: 0 } as object}
       />
       {value.length > 0 ? (
         <Pressable

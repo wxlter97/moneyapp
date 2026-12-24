@@ -1702,6 +1702,24 @@ export function usePeriodReview(periodStart?: ISODate, enabled = true) {
   });
 }
 
+export function useEmergencyFund() {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportEmergencyFund(),
+    queryFn: res.reports.emergencyFund,
+    enabled: !!ws,
+  });
+}
+
+export function useYearReview(year: number) {
+  const ws = useActiveWs();
+  return useQuery({
+    queryKey: qk.ws(ws).reportYearReview(year),
+    queryFn: () => res.reports.yearReview(year),
+    enabled: !!ws,
+  });
+}
+
 export function useFixedCosts() {
   const ws = useActiveWs();
   return useQuery({

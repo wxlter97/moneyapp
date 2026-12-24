@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 
 import type { IconName } from '@/components/ui/Icon';
 import { MONEY_CALC_URL } from '@/lib/moneyCalc';
+import { normalizeText } from '@/lib/loyaltyRate';
 import type { FeatureKey } from '@/lib/planFeatures';
 
 export interface Tool {
@@ -157,8 +158,20 @@ export const TOOL_GROUPS: ToolGroup[] = [
       {
         icon: 'card',
         label: 'Plan de deudas',
-        hint: 'Cuál pagar primero y cuánto ahorrás en intereses',
+        hint: 'Cuál pagar primero y cuánto te ahorrás',
         onPress: () => router.push('/debt-plan'),
+      },
+      {
+        icon: 'archive',
+        label: 'Fondo de emergencia',
+        hint: 'Cuántos meses de gastos cubren tus ahorros',
+        onPress: () => router.push('/emergency-fund'),
+      },
+      {
+        icon: 'calendar',
+        label: 'Resumen del año',
+        hint: 'En qué se fue el año y cómo quedaste',
+        onPress: () => router.push('/year-review'),
       },
       {
         icon: 'trending',
@@ -284,3 +297,18 @@ export const TOOL_GROUPS: ToolGroup[] = [
     ],
   },
 ];
+
+/** Las herramientas cuyo nombre o descripción tienen todas las palabras buscadas; las que
+ * aciertan en el nombre van primero. `hasFeature` descarta las que el plan no trae. */
+export function searchTools(query: string, hasFeature: (key: FeatureKey) => boolean = () => true): Tool[] {
+  const words = normalizeText(query).split(' ').filter(Boolean);
+  if (words.length === 0) return [];
+  const matches = (text: string) => {
+    const haystack = normalizeText(text);
+    return words.every((w) => haystack.includes(w));
+  };
+  const found = TOOL_GROUPS.flatMap((g) => g.tools).filter(
+    (t) => (!t.feature || hasFeature(t.feature)) && matches(`${t.label} ${t.hint}`),
+  );
+  return [...found.filter((t) => matches(t.label)), ...found.filter((t) => !matches(t.label))];
+}

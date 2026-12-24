@@ -71,6 +71,7 @@ import {
 } from '@/lib/transactionFilters';
 import { useIsDesktop } from '@/lib/responsive';
 import { useCurrentMonth } from '@/lib/useCurrentMonth';
+import { yearToReview } from '@/lib/yearReview';
 import { useWorkspaceStore } from '@/store/workspace';
 import { useColors } from '@/theme';
 import { fonts } from '@/theme/typography';
@@ -177,13 +178,16 @@ export default function OverviewScreen() {
                 </Pressable>
               </>
             ) : (
-              <Money
-                value={netWorth.data?.net}
-                currency={currency}
-                masked={hideAmounts}
-                hero
-                className="text-center text-[52px] leading-[56px]"
-              />
+              <>
+                <Text className="text-text-muted text-xs">Todo lo que tenés menos lo que debés</Text>
+                <Money
+                  value={netWorth.data?.net}
+                  currency={currency}
+                  masked={hideAmounts}
+                  hero
+                  className="text-center text-[52px] leading-[56px]"
+                />
+              </>
             )}
           </View>
         }
@@ -355,6 +359,7 @@ function ResumenTab({ currency }: { currency: string }) {
 
       <StreakCard />
 
+      <YearReviewNudge />
       <PeriodReviewNudge />
       <SubscriptionsNudge />
 
@@ -584,6 +589,32 @@ function SubscriptionsNudge() {
           {names}
           {items.length > 2 ? '…' : ''} · ¿los marcamos como recurrentes?
         </Text>
+      </View>
+      <Icon name="chevron-right" size={14} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+/** Del 26 de diciembre al 15 de enero, invita a ver el año que termina. */
+function YearReviewNudge() {
+  const colors = useColors();
+  const year = yearToReview(todayISO());
+  if (year == null) return null;
+  return (
+    <Pressable
+      onPress={() => {
+        haptics.tap();
+        router.push(`/year-review?year=${year}`);
+      }}
+      accessibilityRole="button"
+      className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 active:opacity-60"
+    >
+      <Icon name="trending" size={18} color={colors.primary} />
+      <View className="flex-1">
+        <Text className="text-text text-sm" style={{ fontFamily: fonts.semibold }}>
+          Tu {year} en números
+        </Text>
+        <Text className="text-text-muted text-xs">En qué se fue el año y cómo quedaste</Text>
       </View>
       <Icon name="chevron-right" size={14} color={colors.textMuted} />
     </Pressable>

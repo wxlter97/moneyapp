@@ -102,6 +102,8 @@ export const qk = {
     reportCanAfford: (amount: string, category?: string) =>
       ['ws', ws, 'reports', 'can-afford', amount, category ?? null] as const,
     reportPeriodReview: (start?: string) => ['ws', ws, 'reports', 'period-review', start ?? null] as const,
+    reportEmergencyFund: () => ['ws', ws, 'reports', 'emergency-fund'] as const,
+    reportYearReview: (year: number) => ['ws', ws, 'reports', 'year-review', year] as const,
     reportFixedCosts: () => ['ws', ws, 'reports', 'fixed-costs'] as const,
     reportDebtPlan: (extra: string) => ['ws', ws, 'reports', 'debt-plan', extra] as const,
     reportForecast: () => ['ws', ws, 'reports', 'forecast'] as const,

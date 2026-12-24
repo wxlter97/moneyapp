@@ -936,6 +936,21 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill, impor
               La elegimos por el comercio. Si está bien, tocá Guardar y se quita la marca.
             </Text>
           ) : null}
+          {!isTransfer && openRow === 'category' ? (
+            <Pressable
+              onPress={() => {
+                haptics.tap();
+                router.push(`/category/new?type=${type}`);
+              }}
+              className="flex-row items-center gap-1 self-start py-1 active:opacity-60"
+              accessibilityRole="button"
+            >
+              <Icon name="plus" size={12} color={colors.primary} />
+              <Text className="text-primary text-xs" style={{ fontFamily: fonts.semibold }}>
+                Nueva categoría
+              </Text>
+            </Pressable>
+          ) : null}
 
           <PickerRow
             label={isTransfer ? 'Desde' : 'Cartera'}
@@ -1131,22 +1146,6 @@ export function TransactionForm({ transactionId, duplicateFromId, prefill, impor
               </Text>
             </Pressable>
           </View>
-        ) : null}
-
-        {!isTransfer ? (
-          <Pressable
-            onPress={() => {
-              haptics.tap();
-              router.push(`/category/new?type=${type}`);
-            }}
-            className="flex-row items-center gap-1 self-start py-1 active:opacity-60"
-            accessibilityRole="button"
-          >
-            <Icon name="plus" size={12} color={colors.primary} />
-            <Text className="text-primary text-xs" style={{ fontFamily: fonts.semibold }}>
-              Nueva categoría
-            </Text>
-          </Pressable>
         ) : null}
 
         <DateField label="Fecha" value={date} onChange={setDate} error={fields.date} quickStep />
