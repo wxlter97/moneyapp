@@ -5,6 +5,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-nativ
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { TextField } from '@/components/ui/TextField';
+import { clamp } from '@/lib/clamp';
 import { haptics } from '@/lib/haptics';
 import { hueOf, hueToPreviewHex, normalizeHex } from '@/theme/accents';
 
@@ -21,8 +22,6 @@ const HUE_GRADIENT = [
   '#FF00FF',
   '#FF0000',
 ] as const;
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 interface AccentColorPickerProps {
   hex: string;

@@ -1,34 +1,56 @@
-import { budgetState, remainingTone } from '../budgetState';
+import type { BudgetRow } from '@/api/types';
+import { budgetState, coverSources, periodPace, remainingTone, sortByUrgency } from '../budgetState';
 
-// Misma lógica que probaba antes `BudgetProgressRow.test.tsx` (auditoría de
-// producto §3.2 / P0-3), ahora extraída a una única fuente compartida con
-// `BudgetMeter` -- ver `lib/budgetState.ts`.
+const row = (category: string, budgeted: string, spent: string, provision = '0'): BudgetRow => ({
+  category,
+  category_name: category,
+  budgeted,
+  spent,
+  provision,
+  remaining: '0',
+  is_savings: false,
+});
+
 describe('budgetState', () => {
-  it('bien encaminado (50%) es "ok"', () => {
-    expect(budgetState(5, 10)).toEqual({ state: 'ok', ratio: 0.5, noBudget: false });
+  it.each([
+    [5, 10, { state: 'ok', ratio: 0.5, noBudget: false, complete: false }],
+    [85, 100, { state: 'warning', ratio: 0.85, noBudget: false, complete: false }],
+    // Una renta pagada entera no es un problema.
+    [6, 6, { state: 'ok', ratio: 1, noBudget: false, complete: true }],
+    [9, 6, { state: 'over', ratio: 1.5, noBudget: false, complete: false }],
+    // Sin presupuesto no es pasarse: falta ponerle un monto.
+    [120.38, 0, { state: 'ok', ratio: 1, noBudget: true, complete: false }],
+    [0, 0, { state: 'ok', ratio: 0, noBudget: false, complete: false }],
+  ])('%s de %s', (spent, budgeted, expected) => {
+    expect(budgetState(spent, budgeted)).toEqual(expected);
   });
 
-  it('al 100% exacto es "over", no "ok" (empate cuenta como sobregiro)', () => {
-    const s = budgetState(6, 6);
-    expect(s.state).toBe('over');
-    expect(s.noBudget).toBe(false);
+  it('un resto de decimales no cuenta como pasarse', () => {
+    expect(budgetState(0.1 + 0.2, 0.3).complete).toBe(true);
   });
+});
 
-  it('gastado sin presupuesto asignado es "over" con noBudget=true', () => {
-    const s = budgetState(120.38, 0);
-    expect(s.state).toBe('over');
-    expect(s.noBudget).toBe(true);
-  });
+it('periodPace: día, total y fracción; null fuera del período', () => {
+  expect(periodPace('2026-12-01', '2026-12-31', '2026-12-24')).toEqual({ day: 24, days: 31, ratio: 24 / 31 });
+  expect(periodPace('2026-11-01', '2026-11-30', '2026-12-24')).toBeNull();
+  expect(periodPace('2026-12-24', '2026-12-24', '2026-12-24')).toBeNull();
+});
 
-  it('al 85% es "warning" (≥80%, sin llegar al límite)', () => {
-    const s = budgetState(85, 100);
-    expect(s.state).toBe('warning');
-    expect(s.noBudget).toBe(false);
-  });
+it('sortByUrgency: excedidas, cerca del límite y al final las que no tienen monto', () => {
+  const rows = [row('sin', '0', '50'), row('bien', '100', '10'), row('pasada', '100', '110'),
+    row('justa', '100', '90'), row('muy pasada', '100', '180'), row('acumulada', '100', '110', '100')];
+  expect(sortByUrgency(rows).map((r) => r.category)).toEqual([
+    'muy pasada', 'pasada', 'justa', 'acumulada', 'bien', 'sin',
+  ]);
+});
 
-  it('sin gasto ni presupuesto es "ok" (nada que avisar)', () => {
-    expect(budgetState(0, 0)).toEqual({ state: 'ok', ratio: 0, noBudget: false });
-  });
+it('coverSources: sólo lo que queda del presupuesto del período, de más a menos', () => {
+  const rows = [row('super', '175', '12.30'), row('comida', '225', '305.92'), row('ocio', '20', '5', '50'),
+    row('luz', '40', '40')];
+  expect(coverSources(rows, 'comida').map((s) => [s.row.category, Number(s.available.toFixed(2))])).toEqual([
+    ['super', 162.7],
+    ['ocio', 20],
+  ]);
 });
 
 describe('remainingTone', () => {

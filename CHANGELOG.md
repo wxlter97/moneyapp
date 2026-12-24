@@ -8,6 +8,28 @@ trae el cambio. Es independiente de la versión del backend
 
 La versión visible en la app está en Ajustes → Acerca de.
 
+## [1.25.0] - 2026-12-24
+
+### Agregado
+- Presupuesto: «Cubrir» en una categoría excedida le pasa lo que le sobra a otra. Vale sólo para ese período y se puede deshacer.
+- Presupuesto: una marca en la barra muestra por dónde irías gastando parejo, según el día.
+- Presupuesto: lo gastado fuera del presupuesto se muestra aparte.
+
+### Cambiado
+- Cada categoría dice cuánto te queda o por cuánto te pasaste. Usar justo el 100% es «Completo», ya no sale en rojo, y lo que no tiene presupuesto va en gris con un botón para ponérselo.
+- Lo excedido va primero, y las categorías sin gastos quedan plegadas.
+- Una transferencia con categoría cuenta como gasto en todos lados. Antes salía en Presupuesto pero no en Inicio.
+- Un reembolso baja el gasto que devuelve, en vez de sumar como ingreso.
+
+### Corregido
+- Lo acumulado de otros períodos cuenta en la barra y en lo disponible, y se va gastando.
+- El aviso de haberte pasado llega aunque antes haya salido el de «casi agotado».
+- Web: los botones de sólo ícono, como cerrar, se pueden tocar con más margen.
+- iPhone: mover la barra de color de un tema personalizado, o de una cartera, cerraba la app. También reordenar carteras o categorías arrastrando.
+- Al reordenar arrastrando, las filas ya no se revuelven un instante al soltar.
+- Presupuesto: la parte que se pasa del límite se dibujaba con dientes en el iPhone. Ahora la barra sigue lisa y la marca del límite es neutra.
+- Presupuesto: el nombre de una categoría sin presupuesto se partía a media palabra.
+
 ## [1.24.0] - 2026-12-24
 
 ### Agregado

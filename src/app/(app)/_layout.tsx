@@ -223,6 +223,10 @@ export default function AppLayout() {
           options={{ presentation: 'modal', headerShown: false }}
         />
         <Stack.Screen
+          name="budget-cover"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
           name="budget-edit"
           options={DIALOG_OPTIONS}
         />

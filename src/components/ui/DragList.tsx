@@ -6,7 +6,10 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
+
+import { clamp } from '@/lib/clamp';
 
 interface DragListProps<T> {
   data: T[];
@@ -18,8 +21,8 @@ interface DragListProps<T> {
   onReorder: (orderedKeys: string[]) => void;
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const SPRING = { damping: 22, stiffness: 220 };
+const SETTLE_MS = 160;
 
 /**
  * Lista reordenable por arrastre (asa ⠿ a la derecha). Sin FlatList: son
@@ -71,9 +74,21 @@ export function DragList<T>({
     dragging.current = value;
   }, []);
 
+  // Suelta la fila recién cuando las demás ya tienen su índice nuevo: con el orden nuevo
+  // y la fila todavía "activa" por su índice viejo, se movería otra en su lugar.
+  useEffect(() => {
+    active.set(-1);
+    offsetY.set(0);
+  }, [order, active, offsetY]);
+
   const commit = useCallback(
     (from: number, to: number) => {
-      if (from === to) return;
+      dragging.current = false;
+      if (from === to) {
+        active.set(-1);
+        offsetY.set(0);
+        return;
+      }
       setOrder((prev) => {
         const keys = [...prev];
         const [moved] = keys.splice(from, 1);
@@ -82,7 +97,7 @@ export function DragList<T>({
         return keys;
       });
     },
-    [onReorder],
+    [onReorder, active, offsetY],
   );
 
   return (
@@ -169,29 +184,17 @@ function Row({ index, count, itemHeight, active, offsetY, commit, setDragging, c
     })
     .onEnd(() => {
       const to = targetIndex();
-      runOnJS(commit)(index, to);
-      // Termina de asentarse en el casillero final (sigue "activa" mientras
-      // tanto: zIndex arriba, semi-transparente) y recién ahí se desactiva
-      // -- si se desactivara ya (como antes), esta fila usaría su `index`
-      // viejo (el nuevo recién le llega al padre por props) y se vería
-      // saltar de vuelta al lugar de origen antes de volver a moverse.
-      offsetY.set(withSpring((to - index) * itemHeight, SPRING, (finished) => {
-        if (finished) {
-          active.set(-1);
-          offsetY.set(0);
-        }
+      // Termina de asentarse en el casillero final y recién ahí se aplica el orden.
+      offsetY.set(withTiming((to - index) * itemHeight, { duration: SETTLE_MS }, () => {
+        'worklet';
+        runOnJS(commit)(index, to);
       }));
     })
     .onFinalize((_event, success) => {
-      runOnJS(setDragging)(false);
-      // `onEnd` (arriba) ya deja programado el spring de asentamiento + su
-      // propio reset de `active`/`offsetY` al terminar -- pisarlo acá
-      // cancelaría ese spring a mitad de camino y la fila volvería a
-      // saltar. Sólo hace falta soltar el estado a la fuerza cuando el
-      // gesto NO terminó por `onEnd` (se canceló, p. ej. porque el
-      // ScrollView se adueñó del toque): ahí no hay ningún spring en
-      // camino y, si no se resetea acá, la fila quedaría flotando.
+      // Si terminó por `onEnd`, lo suelta `commit`. Sólo hace falta acá cuando se canceló
+      // (p. ej. el ScrollView se adueñó del toque), o la fila quedaría flotando.
       if (!success) {
+        runOnJS(setDragging)(false);
         active.set(-1);
         offsetY.set(0);
       }
